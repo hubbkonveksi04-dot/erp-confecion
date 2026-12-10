@@ -89,17 +89,22 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[240px_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r bg-muted/30 md:flex">
-        <div className="px-6 py-4 font-semibold">Hubb Konveksi</div>
+        <div className="bg-blue-600 px-6 py-4 font-semibold text-white">Hubb Konveksi</div>
         <div className="flex-1 overflow-y-auto px-3 pb-4">
           <NavLinks user={user} />
         </div>
         <UserBox user={user} />
       </aside>
 
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b bg-background px-4 py-2 md:hidden">
+      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-blue-700 bg-blue-600 px-4 py-2 text-white md:hidden">
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Buka menu">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Buka menu"
+              className="hover:bg-white/15 hover:text-white dark:hover:bg-white/15"
+            >
               <Menu className="size-5" />
             </Button>
           </SheetTrigger>
