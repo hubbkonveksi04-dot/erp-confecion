@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { archivedError } from "@/lib/archive";
 import { availableDp } from "@/lib/billing";
 import { codes } from "@/lib/codes";
 import { db } from "@/lib/db";
@@ -54,6 +55,8 @@ export async function saveInvoice(_prev: FormState, formData: FormData): Promise
   if (!lines.success || !dps.success) return failure("Data invoice tidak valid.", values);
   const billed = lines.data.filter((l) => l.qty > 0);
   if (!billed.length) return failure("Isi qty yang ditagih minimal untuk satu item.", values);
+  const locked = await archivedError({ itemIds: billed.map((l) => l.projectItemId) });
+  if (locked) return failure(locked, values);
 
   const items = await db.projectItem.findMany({
     where: { id: { in: billed.map((l) => l.projectItemId) } },

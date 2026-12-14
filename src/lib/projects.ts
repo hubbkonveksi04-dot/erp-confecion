@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
-import { db } from "./db";
+import { type DbClient, db } from "./db";
 
 /** Tarif jahit yang berlaku untuk item: override item, atau tarif proyek. */
 export const effectiveRate = (item: { sewingRate: number | null }, project: { sewingRate: number }) =>
@@ -77,8 +77,8 @@ export function summarizeProject(p: ProjectWithRelations) {
 
 export type ProjectSummary = ReturnType<typeof summarizeProject>;
 
-export async function getProjects(where: Prisma.ProjectWhereInput = {}) {
-  const projects = await db.project.findMany({
+export async function getProjects(where: Prisma.ProjectWhereInput = {}, client: DbClient = db) {
+  const projects = await client.project.findMany({
     where,
     include: projectInclude,
     orderBy: [{ entryDate: "desc" }, { code: "desc" }],

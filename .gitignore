@@ -43,3 +43,16 @@ next-env.d.ts
 
 # hasil uji e2e
 /e2e/screenshots/
+
+# LaTeX build
+docs/manual/*.aux
+docs/manual/*.log
+docs/manual/*.toc
+docs/manual/*.out
+docs/manual/*.fls
+docs/manual/*.fdb_latexmk
+
+# backup database & file arsip berisi data asli — jangan sampai masuk repo publik
+/*.sql
+/*.dump
+*.xlsx

@@ -70,7 +70,7 @@ export function EntityDialog({
   title: string;
   description?: string;
   trigger: string;
-  triggerVariant?: "default" | "ghost" | "outline";
+  triggerVariant?: "default" | "ghost" | "outline" | "destructive";
   fields: FieldDef[];
   values?: Record<string, string>;
   hidden?: Record<string, string>;

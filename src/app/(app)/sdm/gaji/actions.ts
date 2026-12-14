@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { closedError } from "@/lib/archive";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
 import { isoWeek, parseDate, payrollWeek, toInputDate } from "@/lib/dates";
@@ -22,6 +23,8 @@ export async function createPayroll(_prev: FormState, formData: FormData): Promi
 
   const existing = await db.payroll.findUnique({ where: { code } });
   if (existing) redirect(`/sdm/gaji/${existing.id}`);
+  const closed = await closedError(end);
+  if (closed) return failure(closed, values);
 
   const payroll = await db.$transaction(async (tx) => {
     const p = await tx.payroll.create({ data: { code, periodStart: start, periodEnd: end } });

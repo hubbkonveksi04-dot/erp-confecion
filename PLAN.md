@@ -154,7 +154,7 @@ budgets           kategori, tahun, bulan, nominal                               
 tariff_changes    project_id, project_item_id?, tarif_lama, tarif_baru, user_id, waktu, alasan
 ```
 
-**Arus Kas tidak perlu tabel sendiri.** Isinya disusun otomatis dari `payments` (masuk), `expenses`, `purchases`, dan `payrolls` (keluar).
+**Arus Kas tidak perlu tabel sendiri.** Isinya disusun otomatis dari `payments` (masuk), `expenses` (OPEX, gaji, retur), dan `supplier_payments` (keluar), ditambah `cash_adjustments` dari fitur Cocokkan saldo (masuk atau keluar). Saldo awal kas diisi sekali di Pengaturan; selisih dengan uang sebenarnya dicatat sebagai penyesuaian, bukan dengan mengubah saldo awal.
 
 **Aturan bisnis yang sudah diputuskan:**
 - **Tarif jahit per proyek, bisa diubah.** Tarif default disimpan di proyek. Bisa di-override per item dan per baris laporan kerja. Setiap perubahan tercatat di `tariff_changes`. Laporan kerja yang sudah masuk gaji berstatus *dibayar* tidak ikut berubah.
@@ -205,8 +205,11 @@ tariff_changes    project_id, project_item_id?, tarif_lama, tarif_baru, user_id,
 | **6. Gaji & Keuangan** ✅ | Penggajian mingguan + slip PDF, OPEX/kas harian, Arus Kas otomatis, Anggaran vs realisasi | **Selesai 1 Des 2026** |
 | **7. Retur, Dashboard & Migrasi** ✅ | Retur & Perbaikan (otomatis ke OPEX/stok); Dashboard Proyek & Keuangan (Accrual/Cash, tier pelanggan); import Excel lama | **Selesai 1 Des 2026** |
 | **8. Uji coba paralel** | Dipakai berdampingan dengan Excel, perbaiki, lalu Excel dipensiunkan | 2–4 minggu |
+| **9. Arsip & hapus data lama** ✅ | Arsip proyek tuntas (disembunyikan, bisa dipulihkan); unduh Excel lalu hapus permanen data lama dengan saldo kas, stok, dan omzet pelanggan dibawa | **Selesai 5 Des 2026** |
+| **10. Pembelian bayar di muka** ✅ | Pembayaran ke supplier dicatat per tanggal (DP, cicilan, pelunasan), barang diterima bertahap, uang muka dan utang ke supplier terlihat | **Selesai 12 Des 2026** |
+| **11. Cocokkan saldo kas** ✅ | Masukkan saldo kas sebenarnya; selisihnya dengan saldo aplikasi dicatat sebagai penyesuaian di Arus Kas, tanpa mengubah saldo awal | **Selesai 12 Des 2026** |
 
-**Status 1 Des 2026: fase 0–7 selesai** dan lolos uji otomatis di browser (121 skenario, dijalankan ulang dari database kosong). Tinggal Fase 8: deploy ke Render + Supabase, import Excel lama, lalu uji coba paralel dengan Excel.
+**Status 12 Des 2026: fase 0–7 dan 9–11 selesai** dan lolos uji otomatis di browser (215 skenario, dijalankan ulang dari database kosong). Aplikasi sudah ter-deploy di Render + Supabase. Tinggal Fase 8: import Excel lama, lalu uji coba paralel dengan Excel.
 
 Catatan dari import Excel lama:
 - Tarif jahit di sheet HPP berbeda dengan tarif yang dibayar di Laporan Kerja. Import memakai keduanya apa adanya (tarif proyek dari sheet HPP, laporan kerja dari Laporan Kerja Harian). Setelah tarif yang benar disepakati, ubah tarif proyek dan centang "perbarui laporan kerja".
@@ -234,7 +237,7 @@ Penagihan        → Invoice, Pembayaran
 Keuangan         → Arus Kas, Biaya Operasional, Anggaran
 SDM              → Karyawan, Penggajian Mingguan
 Master Data      → Pelanggan, Supplier, Produk, Bahan Baku, Aset, Daftar Pilihan
-Pengaturan       → Info Perusahaan, Pengguna
+Pengaturan       → Info Perusahaan, Pengguna, Arsip Data
 ```
 
 ---
@@ -248,6 +251,9 @@ Pengaturan       → Info Perusahaan, Pengguna
 - Penggajian **mingguan**.
 - Tarif jahit di HPP dan di gaji **harus sinkron** (satu sumber).
 - **Semua modul masuk MVP**, termasuk Stok, Pembelian, Retur, dan Anggaran.
+- **Arsip** berarti proyek tuntas disembunyikan dan dikunci, bisa dipulihkan. Bukan tutup buku per periode.
+- Salinan data yang dihapus permanen berupa **file Excel yang hanya diunduh**. Aplikasi tidak menyimpan salinan dan tidak ada fitur mengembalikan data dari file.
+- Pembelian bisa **dibayar di muka dan dicicil**; barangnya bisa datang bertahap (12 Des 2026).
 
 **Masih terbuka (tidak menahan Fase 0):**
 1. Siapa saja penggunanya dan berapa orang (owner, admin, mandor produksi)?

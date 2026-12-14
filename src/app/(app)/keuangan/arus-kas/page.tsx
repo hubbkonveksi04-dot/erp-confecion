@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ActionButton } from "@/components/action-button";
+import { EntityDialog } from "@/components/entity-dialog";
 import { MonthFilter } from "@/components/filters";
 import { PageHeader } from "@/components/page-header";
+import { PurgedNotice } from "@/components/purged-notice";
 import { EmptyRow, Stat } from "@/components/stat";
+import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
-import { formatDate, formatDay, monthRange, readMonthParams } from "@/lib/dates";
+import { addDays, formatDate, formatDay, monthRange, readMonthParams, today, toInputDate } from "@/lib/dates";
 import { cashBalanceAt, cashEntries } from "@/lib/finance";
 import { formatRupiah } from "@/lib/format";
+import { deleteCashAdjustment, reconcileCash } from "../actions";
 
 export const metadata: Metadata = { title: "Arus Kas" };
 
@@ -29,14 +34,39 @@ export default async function CashFlowPage({ searchParams }: PageProps<"/keuanga
   const totalIn = entries.reduce((s, e) => s + e.amountIn, 0);
   const totalOut = entries.reduce((s, e) => s + e.amountOut, 0);
   const closing = opening + totalIn - totalOut;
+  const adjustments = await db.cashAdjustment.findMany({
+    where: { date: { gte: start, lt: end } },
+    orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+  });
+  // Bawaan tanggal pencocokan: hari ini, atau hari terakhir bulan yang sedang dilihat bila bulan itu sudah lewat.
+  const lastDay = addDays(end, -1);
+  const reconcileDate = toInputDate(lastDay < today() ? lastDay : today());
 
   return (
     <>
       <PageHeader
         title="Arus Kas"
-        description="Disusun otomatis dari pembayaran masuk, biaya operasional, gaji, dan pembelian bahan."
-        actions={<MonthFilter month={month} year={year} />}
+        description="Disusun otomatis dari pembayaran masuk, biaya operasional, gaji, pembayaran ke supplier, dan pencocokan saldo."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <MonthFilter month={month} year={year} />
+            <EntityDialog
+              title="Cocokkan saldo"
+              description="Isi total uang yang benar-benar ada (kas tunai + rekening) pada akhir tanggal itu. Selisihnya dengan saldo di aplikasi dicatat sebagai penyesuaian; saldo awal di Pengaturan tidak berubah."
+              trigger="Cocokkan saldo"
+              triggerVariant="outline"
+              fields={[
+                { name: "date", label: "Tanggal", type: "date", required: true },
+                { name: "actualBalance", label: "Saldo sebenarnya", type: "money", required: true },
+                { name: "notes", label: "Catatan", placeholder: "mis. biaya admin bank, belanja tunai tidak tercatat" },
+              ]}
+              values={{ date: reconcileDate }}
+              action={reconcileCash}
+            />
+          </div>
+        }
       />
+      <PurgedNotice year={year} month={month} />
       {start < openingDate && (
         <Alert className="mb-4">
           <AlertDescription>
@@ -103,6 +133,53 @@ export default async function CashFlowPage({ searchParams }: PageProps<"/keuanga
           </TableFooter>
         </Table>
       </Card>
+
+      {adjustments.length > 0 && (
+        <Card className="mt-6 gap-0 pb-0">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-base">Pencocokan saldo bulan ini</CardTitle>
+            <CardDescription>Hapus bila pencocokan salah, lalu cocokkan ulang.</CardDescription>
+          </CardHeader>
+          <CardContent className="px-0">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Tanggal</TableHead>
+                  <TableHead className="text-right">Di aplikasi</TableHead>
+                  <TableHead className="text-right">Sebenarnya</TableHead>
+                  <TableHead className="text-right">Selisih</TableHead>
+                  <TableHead>Catatan</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {adjustments.map((a) => (
+                  <TableRow key={a.id}>
+                    <TableCell className="whitespace-nowrap">{formatDate(a.date)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatRupiah(a.recordedBalance)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatRupiah(a.actualBalance)}</TableCell>
+                    <TableCell className={`text-right tabular-nums ${a.amount < 0 ? "text-destructive" : "text-emerald-700"}`}>
+                      {a.amount > 0 ? "+" : "−"}
+                      {formatRupiah(Math.abs(a.amount))}
+                    </TableCell>
+                    <TableCell className="max-w-64 truncate" title={a.notes ?? undefined}>
+                      {a.notes ?? "–"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <ActionButton
+                        action={deleteCashAdjustment.bind(null, a.id)}
+                        confirm={`Hapus penyesuaian ${formatRupiah(Math.abs(a.amount))} tanggal ${formatDate(a.date)}?`}
+                      >
+                        Hapus
+                      </ActionButton>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
     </>
   );
 }

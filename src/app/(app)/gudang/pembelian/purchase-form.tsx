@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,12 +28,23 @@ export function PurchaseForm({
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(savePurchase, {});
   const [rows, setRows] = useState<Row[]>([newRow()]);
+  const [received, setReceived] = useState(state.values ? state.values.received === "on" : true);
+  const [paidInFull, setPaidInFull] = useState(state.values ? state.values.paidInFull === "on" : true);
   useFormToast(state);
   const update = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const total = rows.reduce((s, r) => s + Math.round((Number(r.qty) || 0) * (Number(r.unitPrice) || 0)), 0);
 
   return (
-    <form action={action} className="space-y-6">
+    // Dikirim lewat onSubmit, bukan prop `action`: dengan `action`, React mengosongkan form setelah server menolak,
+    // sehingga supplier hilang dan centang kembali tercentang padahal state-nya tidak (simpan ulang jadi salah).
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="space-y-6"
+    >
       <input type="hidden" name="items" value={JSON.stringify(rows.map(({ key: _k, ...r }) => r))} />
       <Card>
         <CardContent className="grid gap-4 sm:grid-cols-3">
@@ -91,6 +102,38 @@ export function PurchaseForm({
               Total <span className="font-semibold tabular-nums">{formatRupiah(total)}</span>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Penerimaan & pembayaran</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="received" checked={received} onChange={(e) => setReceived(e.target.checked)} className="mt-1" />
+            <span>
+              <span className="font-medium">Barang sudah diterima di tanggal ini</span>
+              <span className="block text-muted-foreground">
+                Hapus centang bila barang datang belakangan (bayar di muka). Stok baru bertambah saat penerimaan dicatat.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="paidInFull" checked={paidInFull} onChange={(e) => setPaidInFull(e.target.checked)} className="mt-1" />
+            <span>
+              <span className="font-medium">Sudah dibayar lunas di tanggal ini</span>
+              <span className="block text-muted-foreground">Hapus centang untuk DP, cicilan, atau bayar belakangan.</span>
+            </span>
+          </label>
+          {!paidInFull && (
+            <div className="max-w-xs space-y-1.5 pl-6">
+              <Label htmlFor="pb-paid">Dibayar sekarang (DP)</Label>
+              <Input id="pb-paid" name="paidNow" type="number" min={0} step={1} inputMode="numeric" defaultValue={state.values?.paidNow ?? "0"} />
+              <p className="text-xs text-muted-foreground">Boleh 0. Sisa pembayaran dicatat dari halaman detail pembelian.</p>
+              <FieldError state={state} name="paidNow" />
+            </div>
+          )}
         </CardContent>
       </Card>
 

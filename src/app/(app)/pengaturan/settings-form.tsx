@@ -34,7 +34,7 @@ export type SettingsValues = {
 const selectClass =
   "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
-export function SettingsForm({ initial }: { initial: SettingsValues }) {
+export function SettingsForm({ initial, cashNote }: { initial: SettingsValues; cashNote?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveSettings, {});
   const [logo, setLogo] = useState(initial.logo);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -146,6 +146,7 @@ export function SettingsForm({ initial }: { initial: SettingsValues }) {
         <CardContent className="grid gap-4 sm:grid-cols-2">
           {text("openingCashBalance", "Saldo awal kas (Rp)", { type: "number", min: 0, step: 1 })}
           {text("openingCashDate", "Saldo awal per tanggal", { type: "date", required: true })}
+          {cashNote && <p className="text-xs text-muted-foreground sm:col-span-2">{cashNote}</p>}
           {(["payrollWeekStart", "payrollPayDay"] as const).map((name) => (
             <div key={name} className="space-y-1.5">
               <Label htmlFor={name}>{name === "payrollWeekStart" ? "Minggu gaji dimulai" : "Hari gajian"}</Label>

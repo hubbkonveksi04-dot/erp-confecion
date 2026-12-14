@@ -2,10 +2,24 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { closedError } from "@/lib/archive";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
-import { parseDate } from "@/lib/dates";
-import { type FormState, dateString, failure, formValues, invalid, money, requiredText, success } from "@/lib/form";
+import { addDays, formatDate, parseDate, today } from "@/lib/dates";
+import { cashBalanceAt } from "@/lib/finance";
+import {
+  type FormState,
+  dateString,
+  failure,
+  fieldError,
+  formValues,
+  invalid,
+  money,
+  optionalText,
+  requiredText,
+  success,
+} from "@/lib/form";
+import { formatRupiah } from "@/lib/format";
 
 const expenseSchema = z.object({
   id: z.string().optional(),
@@ -71,4 +85,53 @@ export async function saveBudget(_prev: FormState, formData: FormData): Promise<
   });
   revalidatePath("/keuangan/anggaran");
   return success(`Anggaran ${year.data} disimpan.`);
+}
+
+// ── Cocokkan saldo ──
+
+const reconcileSchema = z.object({
+  date: dateString,
+  actualBalance: money(),
+  notes: optionalText(200),
+});
+
+/**
+ * Bandingkan saldo kas sebenarnya dengan saldo menurut aplikasi pada akhir tanggal itu, lalu catat selisihnya
+ * sebagai penyesuaian. Saldo awal di Pengaturan sengaja tidak diubah, supaya selisihnya tetap terlihat di riwayat.
+ */
+export async function reconcileCash(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireRole("OWNER", "ADMIN");
+  const values = formValues(formData);
+  const parsed = reconcileSchema.safeParse(values);
+  if (!parsed.success) return invalid(parsed.error, values);
+  const date = parseDate(parsed.data.date);
+  if (date > today()) return fieldError("date", "Tanggal tidak boleh di masa depan.", values);
+  const closed = await closedError(date);
+  if (closed) return failure(closed, values);
+
+  const { balance: recordedBalance, openingDate } = await cashBalanceAt(addDays(date, 1));
+  if (date < openingDate) {
+    return fieldError("date", `Tanggal sebelum saldo awal kas (${formatDate(openingDate)}). Ubah saldo awal di Pengaturan.`, values);
+  }
+  const amount = parsed.data.actualBalance - recordedBalance;
+  if (amount === 0) return success(`Saldo sudah cocok (${formatRupiah(recordedBalance)}). Tidak ada penyesuaian.`);
+
+  await db.cashAdjustment.create({
+    data: { date, amount, recordedBalance, actualBalance: parsed.data.actualBalance, notes: parsed.data.notes },
+  });
+  revalidatePath("/keuangan/arus-kas");
+  revalidatePath("/");
+  return success(`${amount > 0 ? "Kas lebih" : "Kas kurang"} ${formatRupiah(Math.abs(amount))} dicatat sebagai penyesuaian.`);
+}
+
+export async function deleteCashAdjustment(id: string): Promise<FormState> {
+  await requireRole("OWNER", "ADMIN");
+  const a = await db.cashAdjustment.findUnique({ where: { id } });
+  if (!a) return failure("Penyesuaian tidak ditemukan.");
+  const closed = await closedError(a.date);
+  if (closed) return failure(closed);
+  await db.cashAdjustment.delete({ where: { id } });
+  revalidatePath("/keuangan/arus-kas");
+  revalidatePath("/");
+  return success("Penyesuaian dihapus.");
 }

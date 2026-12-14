@@ -38,11 +38,11 @@ export async function materialOptions(): Promise<(Option & { unit: string; price
 
 export type ItemOption = Option & { rate: number; qty: number; projectId: string; customerId: string };
 
-/** Item proyek yang masih berjalan (bukan negosiasi/selesai/dikirim), ditambah item yang sedang dipakai. */
+/** Item proyek yang masih berjalan (bukan negosiasi/selesai/dikirim/arsip), ditambah item yang sedang dipakai. */
 export async function projectItemOptions(includeIds: string[] = []): Promise<ItemOption[]> {
   const items = await db.projectItem.findMany({
     where: {
-      OR: [{ project: { status: { in: ["WAITING_LIST", "PRODUKSI"] } } }, { id: { in: includeIds } }],
+      OR: [{ project: { status: { in: ["WAITING_LIST", "PRODUKSI"] }, archivedAt: null } }, { id: { in: includeIds } }],
     },
     include: { project: { select: { id: true, code: true, sewingRate: true, customerId: true } } },
     orderBy: [{ project: { entryDate: "desc" } }, { sortOrder: "asc" }],

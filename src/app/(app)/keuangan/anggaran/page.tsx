@@ -3,6 +3,7 @@ import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MonthFilter } from "@/components/filters";
 import { PageHeader } from "@/components/page-header";
+import { PurgedNotice } from "@/components/purged-notice";
 import { EmptyRow } from "@/components/stat";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
@@ -45,6 +46,7 @@ export default async function BudgetPage({ searchParams }: PageProps<"/keuangan/
         description="Rencana biaya per kategori per bulan, dibandingkan dengan realisasi dari Biaya Operasional (termasuk gaji)."
         actions={<MonthFilter month={month} year={year} />}
       />
+      <PurgedNotice year={year} month={month} />
 
       <Card className="mb-6 gap-0 py-0">
         <CardHeader className="py-4">

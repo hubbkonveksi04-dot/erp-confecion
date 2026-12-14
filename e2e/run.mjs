@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = process.env.E2E_PORT ?? "3100";
 const BASE = `http://localhost:${PORT}`;
-const PHASES = [0, 1, 2, 3, 4, 5, 6, 7];
+const PHASES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 // Ambil nilai dari .env tanpa dependensi tambahan.
 const env = Object.fromEntries(

@@ -8,6 +8,7 @@ import { EntityDialog } from "@/components/entity-dialog";
 import type { FieldDef } from "@/components/fields";
 import { MonthFilter, SelectFilter } from "@/components/filters";
 import { PageHeader } from "@/components/page-header";
+import { PurgedNotice } from "@/components/purged-notice";
 import { EmptyRow } from "@/components/stat";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
@@ -33,7 +34,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/keuanga
       orderBy: [{ date: "desc" }, { createdAt: "desc" }],
       include: { project: { select: { id: true, code: true } }, payroll: { select: { id: true, code: true } } },
     }),
-    db.project.findMany({ where: { status: { in: ["WAITING_LIST", "PRODUKSI"] } }, orderBy: { entryDate: "desc" }, include: { customer: { select: { name: true } } } }),
+    db.project.findMany({ where: { status: { in: ["WAITING_LIST", "PRODUKSI"] }, archivedAt: null }, orderBy: { entryDate: "desc" }, include: { customer: { select: { name: true } } } }),
   ]);
   const categories = await lookupOptions(
     "KATEGORI_OPEX",
@@ -69,6 +70,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/keuanga
           </div>
         }
       />
+      <PurgedNotice year={year} month={month} />
       <div className="mb-4">
         <SelectFilter param="kategori" value={category} options={categories} emptyOption="Semua kategori" label="Filter kategori" />
       </div>

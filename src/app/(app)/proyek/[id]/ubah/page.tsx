@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/page-header";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
@@ -14,6 +14,8 @@ export default async function EditProjectPage({ params }: PageProps<"/proyek/[id
   const { id } = await params;
   const p = await db.project.findUnique({ where: { id }, include: { items: { orderBy: { sortOrder: "asc" } } } });
   if (!p) notFound();
+  // Proyek arsip hanya bisa dilihat; pulihkan dulu dari halaman detailnya.
+  if (p.archivedAt) redirect(`/proyek/${id}`);
   const options = await projectFormOptions(p.items);
 
   return (

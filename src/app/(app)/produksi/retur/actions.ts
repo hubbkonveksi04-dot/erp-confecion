@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { archivedError } from "@/lib/archive";
 import { codes } from "@/lib/codes";
 import { db } from "@/lib/db";
 import { requireRole, requireUser } from "@/lib/dal";
@@ -34,6 +35,9 @@ export async function saveReturn(_prev: FormState, formData: FormData): Promise<
   if (!parsed.success) return invalid(parsed.error, values);
   const { id, date, ...data } = parsed.data;
   if (data.materialId && !data.materialQty) return failure("Isi jumlah bahan yang dipakai.", values);
+  const before = id ? await db.return.findUnique({ where: { id }, select: { projectItemId: true } }) : null;
+  const locked = await archivedError({ itemIds: [data.projectItemId, before?.projectItemId] });
+  if (locked) return failure(locked, values);
   const day = parseDate(date);
 
   await db.$transaction(async (tx) => {
@@ -69,10 +73,18 @@ export async function saveReturn(_prev: FormState, formData: FormData): Promise<
 
 const statusSchema = z.enum(["MENUNGGU_BARANG", "PROSES_PERBAIKAN", "SELESAI", "DIKIRIM_KEMBALI"]);
 
+/** Retur milik proyek arsip tidak bisa diubah/dihapus sampai proyeknya dipulihkan. */
+async function returnLocked(id: string) {
+  const r = await db.return.findUnique({ where: { id }, select: { projectItemId: true } });
+  return r ? archivedError({ itemIds: [r.projectItemId] }) : "Retur tidak ditemukan.";
+}
+
 export async function updateReturnStatus(id: string, status: string): Promise<FormState> {
   await requireUser();
   const parsed = statusSchema.safeParse(status);
   if (!parsed.success) return failure("Status tidak valid.");
+  const locked = await returnLocked(id);
+  if (locked) return failure(locked);
   await db.return.update({ where: { id }, data: { status: parsed.data } });
   revalidatePath("/produksi/retur");
   return success("Status retur diperbarui.");
@@ -80,6 +92,8 @@ export async function updateReturnStatus(id: string, status: string): Promise<Fo
 
 export async function deleteReturn(id: string): Promise<FormState> {
   await requireRole("OWNER", "ADMIN");
+  const locked = await returnLocked(id);
+  if (locked) return failure(locked);
   const r = await db.return.delete({ where: { id } });
   revalidatePath("/produksi/retur");
   return success(`${r.code} dihapus beserta pengeluaran & pemakaian bahannya.`);

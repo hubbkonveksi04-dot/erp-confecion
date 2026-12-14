@@ -7,6 +7,7 @@ import { EntityDialog } from "@/components/entity-dialog";
 import type { FieldDef } from "@/components/fields";
 import { MonthFilter } from "@/components/filters";
 import { PageHeader } from "@/components/page-header";
+import { PurgedNotice } from "@/components/purged-notice";
 import { EmptyRow } from "@/components/stat";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
@@ -53,6 +54,7 @@ export default async function CuttingPage({ searchParams }: PageProps<"/produksi
           </div>
         }
       />
+      <PurgedNotice year={year} month={month} />
       <Card className="py-0">
         <Table>
           <TableHeader>

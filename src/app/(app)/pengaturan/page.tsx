@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { requireRole } from "@/lib/dal";
-import { toInputDate } from "@/lib/dates";
+import { formatDate, toInputDate } from "@/lib/dates";
+import { formatRupiah } from "@/lib/format";
 import { getSettings } from "@/lib/settings";
 import { SettingsForm, type SettingsValues } from "./settings-form";
 
@@ -35,7 +36,14 @@ export default async function SettingsPage() {
         title="Info Perusahaan"
         description="Dipakai di kop Invoice, Surat Jalan, dan Slip Gaji, serta untuk aturan gaji mingguan."
       />
-      <SettingsForm initial={initial} />
+      <SettingsForm
+        initial={initial}
+        cashNote={
+          s.purgedUntil
+            ? `Data sampai ${formatDate(s.purgedUntil)} sudah dihapus permanen. Saldo kas ikut memperhitungkan ${formatRupiah(s.archivedCashNet)} dari transaksi yang dihapus, dan tanggal saldo awal hanya bisa dipindah ke setelah tanggal itu.`
+            : undefined
+        }
+      />
     </>
   );
 }

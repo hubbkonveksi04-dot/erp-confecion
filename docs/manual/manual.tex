@@ -1,0 +1,977 @@
+% Manual Pengguna ERP Hubb Konveksi
+% Kompilasi:  cd docs/manual && latexmk -pdf manual.tex   (atau pdflatex dua kali)
+% Gambar di img/ diambil dari data FIKTIF (lihat screenshots.mjs).
+\documentclass[11pt,a4paper,oneside,parskip=half]{scrreprt}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[indonesian]{babel}
+\usepackage{lmodern}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,margin=2.3cm,top=2.2cm,bottom=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\usepackage[automark,headsepline]{scrlayer-scrpage}
+
+\definecolor{ink}{HTML}{171717}
+\definecolor{muted}{HTML}{6B7280}
+\definecolor{accent}{HTML}{1D4ED8}
+\definecolor{tipbg}{HTML}{EFF6FF}
+\definecolor{warnbg}{HTML}{FFF7ED}
+\definecolor{warnline}{HTML}{EA580C}
+\definecolor{okline}{HTML}{15803D}
+\definecolor{okbg}{HTML}{F0FDF4}
+
+\addtokomafont{disposition}{\sffamily\color{ink}}
+\addtokomafont{chapter}{\Huge}
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\ihead{\small\color{muted}Manual Pengguna ERP Hubb Konveksi}
+\ohead{\small\color{muted}\leftmark}
+\cfoot*{\small\thepage}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlist[enumerate]{label=\arabic*.}
+
+% ---------- Perintah bantu ----------
+\newcommand{\menu}[1]{\textbf{\color{accent}#1}}                 % lokasi menu
+\newcommand{\tombol}[1]{\tcbox[on line,boxsep=0pt,left=4pt,right=4pt,top=1.5pt,bottom=1.5pt,
+  colback=ink,colframe=ink,coltext=white,arc=3pt]{\footnotesize\textbf{#1}}}
+\newcommand{\tombolalt}[1]{\tcbox[on line,boxsep=0pt,left=4pt,right=4pt,top=1.5pt,bottom=1.5pt,
+  colback=white,colframe=muted!60,coltext=ink,arc=3pt]{\footnotesize\textbf{#1}}}
+\newcommand{\isian}[1]{\textit{#1}}                              % nama kolom isian
+\newcommand{\ke}{\,$\rightarrow$\,}
+
+\newtcolorbox{tips}{colback=tipbg,colframe=accent,boxrule=0pt,leftrule=3pt,arc=0pt,
+  left=8pt,fontupper=\small,title={Tips},fonttitle=\small\bfseries,coltitle=accent,
+  attach title to upper={\ \ }}
+\newtcolorbox{penting}{colback=warnbg,colframe=warnline,boxrule=0pt,leftrule=3pt,arc=0pt,
+  left=8pt,fontupper=\small,title={Penting},fonttitle=\small\bfseries,coltitle=warnline,
+  attach title to upper={\ \ }}
+\newtcolorbox{otomatis}{colback=okbg,colframe=okline,boxrule=0pt,leftrule=3pt,arc=0pt,
+  left=8pt,fontupper=\small,title={Otomatis},fonttitle=\small\bfseries,coltitle=okline,
+  attach title to upper={\ \ }}
+
+% \gambar[lebar]{file}{keterangan}
+\newcommand{\gambar}[3][\linewidth]{%
+  \begin{figure}[H]\centering
+  \fbox{\includegraphics[width=#1]{img/#2}}
+  \caption{#3}\label{fig:#2}
+  \end{figure}}
+\setlength{\fboxsep}{0pt}
+\setlength{\fboxrule}{0.4pt}
+
+\hypersetup{pdftitle={Manual Pengguna ERP Hubb Konveksi},pdfauthor={Hubb Konveksi}}
+
+\begin{document}
+
+% ================= SAMPUL =================
+\begin{titlepage}
+  \vspace*{3cm}
+  {\color{muted}\large Panduan untuk Owner, Admin, dan tim Produksi}\par\vspace{6pt}
+  {\fontsize{34}{40}\selectfont\bfseries\color{ink} Manual Pengguna\par}
+  {\fontsize{24}{30}\selectfont\color{ink} ERP Hubb Konveksi\par}
+  \vspace{1cm}
+  {\color{accent}\rule{5cm}{3pt}}\par\vspace{1cm}
+  \begin{minipage}{0.8\linewidth}\large
+  Cara memakai aplikasi untuk mencatat proyek, produksi, gudang, surat jalan,
+  invoice, pembayaran, gaji mingguan, dan keuangan, menggantikan file Excel
+  \textit{Master Data}, \textit{Operasional}, dan \textit{Pencatatan Keuangan}.
+  \end{minipage}
+  \vfill
+  {\color{muted}Versi 1.3\textperiodcentered{} Desember 2026\par
+  Contoh angka dan nama di manual ini fiktif.}
+\end{titlepage}
+
+\tableofcontents
+
+% ================= BAB 1 =================
+\chapter{Mengenal Aplikasi}
+
+\section{Apa yang dicatat di aplikasi ini}
+Semua catatan yang dulu tersebar di tiga file Excel sekarang ada di satu tempat.
+Data yang dicatat satu kali langsung dipakai di bagian lain. Contohnya:
+
+\begin{itemize}
+  \item Hasil kerja penjahit di \menu{Laporan Kerja Harian} langsung menjadi
+        \emph{gaji borongan} di \menu{Penggajian Mingguan} \emph{dan} biaya tenaga
+        (HPP) di proyek. Tidak perlu menulis dua kali.
+  \item Barang yang dikirim di \menu{Surat Jalan} otomatis menjadi jumlah tagihan di
+        \menu{Invoice}.
+  \item Pembelian bahan menambah stok, dan pemakaian bahan di proyek mengurangi stok.
+  \item Gaji yang ditandai dibayar otomatis tercatat sebagai pengeluaran di
+        \menu{Arus Kas}.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[
+  node distance=6mm and 7mm,
+  box/.style={draw=ink,rounded corners=3pt,fill=white,align=center,
+              minimum width=2.5cm,minimum height=1cm,font=\small},
+  sub/.style={box,fill=tipbg,draw=accent},
+  arr/.style={-{Stealth[length=2.5mm]},thick,color=ink}]
+  \node[box] (p) {Proyek\\\scriptsize(order masuk)};
+  \node[box,right=of p] (c) {Cutting};
+  \node[box,right=of c] (l) {Laporan\\Kerja};
+  \node[box,right=of l] (s) {Surat\\Jalan};
+  \node[box,right=of s] (i) {Invoice};
+  \node[box,below=12mm of i] (b) {Pembayaran};
+  \node[sub,below=12mm of l] (g) {Gaji\\Mingguan};
+  \node[sub,below=12mm of c] (a) {Absensi\\\scriptsize(karyawan harian)};
+  \node[sub,below=12mm of s] (k) {Arus Kas \&\\Dashboard};
+  \draw[arr] (p)--(c); \draw[arr] (c)--(l); \draw[arr] (l)--(s); \draw[arr] (s)--(i);
+  \draw[arr] (i)--(b); \draw[arr] (l)--(g); \draw[arr] (a)--(g);
+  \draw[arr] (g)--(k); \draw[arr] (b)--(k);
+\end{tikzpicture}
+\caption{Alur utama: dari order masuk sampai uang masuk dan gaji keluar.}
+\end{figure}
+
+\section{Membuka aplikasi dan masuk}
+Aplikasi dibuka lewat browser (Chrome, Edge, atau Safari di HP). Alamatnya akan
+diberikan oleh Owner. Tidak perlu memasang apa pun.
+
+\begin{enumerate}
+  \item Buka alamat aplikasi. Halaman \textbf{Masuk} akan tampil.
+  \item Isi \isian{Email} dan \isian{Password} yang diberikan Owner.
+  \item Klik \tombol{Masuk}. Anda akan dibawa ke \menu{Dashboard}.
+\end{enumerate}
+
+\gambar[0.55\linewidth]{login}{Halaman masuk.}
+
+Sesi login berlaku 7 hari. Untuk keluar, klik ikon panah di pojok kiri bawah,
+di sebelah nama Anda.
+
+\begin{penting}
+Jangan bagikan password. Setiap pengguna punya akun sendiri. Kalau lupa password,
+minta Owner menggantinya di \menu{Pengaturan \ke Pengguna}.
+\end{penting}
+
+\section{Peran dan hak akses}
+Setiap akun punya satu peran. Peran menentukan menu yang tampil.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{>{\bfseries}l X}
+\toprule
+Peran & Yang bisa dilakukan \\
+\midrule
+Owner & Semua menu, termasuk mengelola pengguna, membatalkan gaji yang
+        sudah dibayar, dan menghapus data lama di \menu{Arsip Data}. \\
+Admin & Semua menu kecuali \menu{Pengguna} dan \menu{Arsip Data}. Tidak bisa
+        membatalkan gaji yang sudah dibayar. \\
+Produksi & \menu{Dashboard} (tanpa angka uang), \menu{List Proyek},
+        \menu{Cutting}, \menu{Laporan Kerja Harian}, \menu{Absensi},
+        \menu{Retur \& Perbaikan} (lihat saja), \menu{Stok Bahan Baku} (lihat saja),
+        dan \menu{Surat Jalan}. \\
+\bottomrule
+\end{tabularx}
+\caption{Hak akses per peran.}
+\end{table}
+
+\section{Tampilan umum}
+\begin{itemize}
+  \item \textbf{Menu} ada di sisi kiri dan dikelompokkan: Utama, Proyek, Produksi,
+        Gudang, Pengiriman \& Penagihan, Keuangan, SDM, Master Data, Pengaturan.
+        Di HP, menu dibuka lewat tombol garis tiga di kiri atas.
+  \item \textbf{Filter} seperti bulan, tahun, minggu, pelanggan, atau status ada di
+        kanan atas halaman. Tabel langsung berubah begitu filter dipilih.
+  \item \textbf{Formulir} kebanyakan muncul sebagai jendela kecil (dialog). Kolom
+        bertanda \textbf{*} wajib diisi. Pesan kesalahan muncul merah di bawah kolom
+        yang salah.
+  \item \textbf{Notifikasi} muncul sebentar di pojok layar setelah data tersimpan,
+        misalnya ``Laporan kerja dicatat.''
+  \item \textbf{Angka uang} ditulis tanpa titik, misalnya \texttt{150000} untuk
+        Rp~150.000. Aplikasi menampilkannya kembali dengan titik.
+\end{itemize}
+
+\gambar[0.42\linewidth]{mobile-menu}{Tampilan di HP: menu dibuka dari tombol kiri atas.}
+
+\begin{tips}
+Data master yang sudah tidak dipakai (pelanggan, karyawan, bahan, dan lain-lain)
+sebaiknya \textbf{dinonaktifkan}, bukan dihapus. Riwayatnya tetap tersimpan, dan
+data itu tidak muncul lagi di pilihan formulir.
+\end{tips}
+
+% ================= BAB 2 =================
+\chapter{Persiapan Awal (Sekali Saja)}
+Bab ini untuk Owner atau Admin saat aplikasi pertama kali dipakai. Urutan yang
+disarankan: Info Perusahaan \ke Pengguna \ke Daftar Pilihan \ke Master Data \ke
+Karyawan \ke Bahan baku.
+
+\section{Info Perusahaan}
+Buka \menu{Pengaturan \ke Info Perusahaan}.
+
+\begin{itemize}
+  \item \textbf{Profil perusahaan}: nama, alamat, kota, telepon, email, nama owner.
+        Data ini tampil di kop invoice, surat jalan, dan slip gaji.
+  \item \textbf{Logo}: PNG, JPG, atau WEBP, maksimal 200~KB.
+  \item \textbf{Rekening pembayaran}: bank, nomor rekening, atas nama. Tampil di invoice.
+  \item \textbf{Syarat \& ketentuan invoice}: satu ketentuan per baris.
+  \item \textbf{Keuangan \& gaji}:
+    \begin{itemize}
+      \item \isian{Saldo awal kas} dan \isian{Saldo awal per tanggal}: uang kas pada
+            hari pertama memakai aplikasi. Ini titik awal \menu{Arus Kas}.
+      \item \isian{Minggu gaji dimulai} (misalnya Senin) dan \isian{Hari gajian}
+            (misalnya Sabtu).
+    \end{itemize}
+\end{itemize}
+Klik \tombol{Simpan pengaturan}.
+
+\gambar[0.8\linewidth]{pengaturan}{Pengaturan Info Perusahaan.}
+
+\section{Pengguna (khusus Owner)}
+Buka \menu{Pengaturan \ke Pengguna} lalu klik \tombol{Tambah pengguna}. Isi nama,
+email, password, dan peran (Owner, Admin, atau Produksi).
+
+Untuk mengganti password, klik \tombolalt{Ubah} pada baris pengguna lalu isi
+\isian{Password baru}. Kosongkan kolom itu kalau password tidak ingin diganti.
+
+\section{Daftar Pilihan}
+Buka \menu{Master Data \ke Daftar Pilihan}. Halaman ini berisi isi menu dropdown
+di seluruh aplikasi:
+Jenis Kain, Warna, Size, Jenis Produk, Satuan, Kategori Bahan, Jabatan,
+Jenis Pekerjaan (Jahit, Make up, Obras, dan lain-lain), serta Kategori Biaya (OPEX).
+
+Pilih kelompoknya, ketik nilai baru, lalu simpan. Nilai lama bisa diubah atau
+dinonaktifkan.
+
+\gambar{daftar-pilihan}{Daftar Pilihan untuk isi dropdown.}
+
+\section{Master data}
+Semua ada di grup \menu{Master Data}. Setiap halaman memakai pola yang sama:
+tombol \tombol{Tambah \dots} di kanan atas, \tombolalt{Ubah} di setiap baris, dan
+\tombolalt{Nonaktifkan} untuk data yang tidak dipakai lagi.
+
+\begin{description}[style=nextline,leftmargin=1.2em]
+  \item[Pelanggan] Nama brand, PIC, telepon, alamat. Kolom \textbf{Tier} dihitung
+    otomatis dari total omset: Bronze di bawah Rp~10~juta, Silver mulai Rp~10~juta,
+    Gold mulai Rp~100~juta.
+  \item[Supplier] Toko bahan, kategori, dan kontak. Dipakai saat mencatat pembelian.
+  \item[Produk] Katalog artikel (opsional). Memudahkan pengisian item proyek.
+  \item[Aset] Mesin dan peralatan beserta nilainya.
+\end{description}
+
+\gambar{pelanggan}{Daftar pelanggan dengan tier otomatis.}
+
+\section{Karyawan}
+Buka \menu{SDM \ke Karyawan} lalu klik \tombol{Tambah karyawan}. Isian yang penting:
+\begin{itemize}
+  \item \isian{Sistem gaji}:
+    \begin{itemize}
+      \item \textbf{Borongan}: dibayar per pcs dari Laporan Kerja Harian.
+      \item \textbf{Harian}: dibayar per hari hadir dari Absensi.
+    \end{itemize}
+  \item Untuk karyawan harian, isi juga \isian{Upah harian} dan \isian{Upah lembur per jam}.
+\end{itemize}
+
+\gambar{karyawan}{Daftar karyawan.}
+
+\section{Bahan baku}
+Buka \menu{Gudang \ke Stok Bahan Baku} lalu klik \tombol{Tambah bahan}. Isi nama,
+kategori, satuan (meter, pcs, roll, dan lain-lain), \isian{Stok awal}, dan
+\isian{Stok minimum}. Stok minimum dipakai untuk peringatan ``Menipis''.
+
+% ================= BAB 3 =================
+\chapter{Proyek (Order)}
+Satu proyek adalah satu order dari satu pelanggan. Proyek bisa berisi beberapa
+item (kombinasi artikel $\times$ kain $\times$ warna $\times$ size).
+
+\section{Membuat proyek baru}
+\begin{enumerate}
+  \item Buka \menu{Proyek \ke List Proyek} lalu klik \tombol{Proyek baru}.
+  \item Isi \textbf{Data proyek}:
+    \begin{itemize}
+      \item Pelanggan, PIC, jenis layanan (CMT atau FOB).
+      \item Tanggal masuk dan deadline.
+      \item Status.
+      \item \isian{Tarif jahit default (Rp/pcs)}: tarif per pcs yang dibayar ke
+            penjahit untuk order ini.
+    \end{itemize}
+  \item Isi \textbf{Item}: nama item, kain, warna, size, qty, harga per pcs.
+    \begin{itemize}
+      \item Kolom \isian{Tarif jahit} per item boleh dikosongkan. Kalau kosong,
+            item mengikuti tarif proyek.
+      \item Gunakan ikon salin untuk menduplikat baris, misalnya untuk size lain.
+    \end{itemize}
+  \item Periksa \textit{Total qty} dan \textit{Omset} di bawah tabel, lalu klik
+        \tombol{Buat proyek}.
+\end{enumerate}
+
+\gambar{proyek-baru}{Formulir proyek baru.}
+
+\begin{otomatis}
+Nomor proyek dibuat otomatis, misalnya \texttt{HUBB-0001/IX/26/0001}.
+\end{otomatis}
+
+\section{Status proyek}
+Status berjalan dengan urutan
+\textbf{Negosiasi} \ke \textbf{Waiting List} \ke \textbf{Produksi} \ke \textbf{Selesai}
+\ke \textbf{Dikirim}.
+
+Status bisa diganti langsung dari dropdown di halaman detail proyek. Proyek
+berstatus Produksi yang deadline-nya dekat atau lewat muncul di Dashboard.
+
+Setiap item juga punya \textbf{progres}: Proses Cutting, Proses Jahit, Obras, QC,
+Finishing, Selesai. Progres diubah langsung di tabel Detail Proyek.
+
+Proyek yang sudah tuntas (dikirim, lunas, dan gajinya sudah dibayar) bisa
+\textbf{diarsipkan} supaya tidak memenuhi daftar. Caranya ada di
+Bab~\ref{ch:arsip}.
+
+\section{Halaman detail proyek}
+\gambar{proyek-detail}{Detail proyek: ringkasan, item, HPP, dan riwayat tarif.}
+
+Halaman detail berisi:
+\begin{itemize}
+  \item \textbf{Ringkasan}: qty order, omset, HPP, profit, HPP per pcs, DP diterima.
+  \item \textbf{Detail Proyek}: per item terlihat qty cutting, produksi
+        (sudah dijahit), terkirim, dan ditagih.
+  \item \textbf{Produksi \& HPP}: seluruh biaya proyek.
+  \item \textbf{Riwayat tarif jahit}: setiap perubahan tarif, siapa yang mengubah,
+        dan alasannya.
+\end{itemize}
+
+\subsection*{Bagaimana HPP dihitung}
+\begin{otomatis}
+\textbf{Upah jahit} = upah dari laporan kerja yang sudah dicatat \(+\) (sisa qty
+yang belum dijahit $\times$ tarif). Karena itu HPP sudah terlihat realistis sejak
+awal produksi.
+
+Biaya lain (bahan, packaging, dan lain-lain) ditambahkan lewat \tombol{Tambah biaya}.
+\end{otomatis}
+
+Saat \tombol{Tambah biaya}, pilih kategori (Material, Labor, Packaging, Other),
+deskripsi, jumlah, dan harga. Kalau bahannya diambil dari gudang, pilih juga
+\isian{Bahan}. Stok gudang akan berkurang otomatis.
+
+\section{Mengubah tarif jahit}
+Tarif jahit bisa berubah setelah proyek berjalan, misalnya karena ada kesepakatan baru.
+
+\begin{enumerate}
+  \item Di detail proyek, klik \tombolalt{Ubah}.
+  \item Ganti \isian{Tarif jahit default}, atau tarif per item.
+  \item Isi \isian{Alasan perubahan}.
+  \item Klik \tombol{Simpan perubahan}.
+\end{enumerate}
+
+\begin{otomatis}
+Laporan kerja yang \textbf{belum dibayar} ikut memakai tarif baru, sehingga HPP
+dan gaji tetap sama. Laporan yang sudah dibayar tidak berubah. Aplikasi
+memberi tahu berapa laporan yang diperbarui.
+\end{otomatis}
+
+\section{Mencatat DP}
+Di detail proyek, klik \tombolalt{Catat DP} lalu isi tanggal, nominal, dan metode.
+DP otomatis dipotong di invoice pertama proyek tersebut.
+
+% ================= BAB 4 =================
+\chapter{Produksi}
+
+\section{Cutting}
+Buka \menu{Produksi \ke Cutting} lalu klik \tombol{Catat cutting}.
+
+Pilih tanggal dan item proyek, lalu isi qty hasil potong. Kolom \textbf{selisih}
+menunjukkan beda hasil cutting dengan qty PO. Contoh: $-1$ berarti kurang 1~pcs.
+
+\gambar{cutting}{Hasil cutting per bulan beserta selisih terhadap PO.}
+
+\section{Laporan Kerja Harian}
+Halaman ini dipakai untuk mencatat hasil kerja penjahit borongan. Catatan ini menjadi
+dasar \textbf{gaji borongan} dan \textbf{biaya tenaga di HPP}.
+
+\begin{enumerate}
+  \item Buka \menu{Produksi \ke Laporan Kerja Harian} lalu klik \tombol{Catat hasil kerja}.
+  \item Isi tanggal, karyawan, jenis pekerjaan (Jahit, Make up, dan lain-lain),
+        dan qty selesai.
+  \item Pilih \isian{Item proyek}. Tarif per pcs terisi otomatis dari tarif proyek.
+        Untuk pekerjaan di luar proyek (misalnya make up), kosongkan item dan isi
+        tarif sendiri.
+  \item Isi \isian{Qty reject} bila ada.
+  \item Cek \textit{Total upah} di bawah formulir, lalu klik \tombol{Simpan}.
+\end{enumerate}
+
+\gambar{laporan-kerja-dialog}{Mencatat hasil kerja. Tarif dan total upah terisi otomatis.}
+
+Halaman ini menampilkan satu minggu gaji. Ganti minggunya dengan isian
+\isian{Minggu yang memuat}. Tabel \textbf{Rekap} di atas menunjukkan total upah
+per karyawan minggu itu.
+
+\begin{penting}
+Laporan berstatus \textbf{Dibayar} (sudah masuk gaji yang dibayar) tidak bisa
+diubah atau dihapus. Kalau ada yang salah, Owner harus membatalkan pembayaran
+gaji minggu itu terlebih dahulu (lihat Bab~\ref{ch:gaji}).
+\end{penting}
+
+\section{Absensi (karyawan harian)}
+\begin{enumerate}
+  \item Buka \menu{Produksi \ke Absensi} lalu pilih tanggal di kanan atas.
+  \item Untuk setiap karyawan harian, isi:
+    \begin{itemize}
+      \item \isian{Kehadiran}: Hadir, \textonehalf{} hari, atau Tidak hadir.
+      \item \isian{Lembur (jam)}, \isian{Uang makan}, dan catatan.
+    \end{itemize}
+  \item Klik \tombol{Simpan absensi}.
+\end{enumerate}
+Di bawahnya ada rekap mingguan: hari hadir, jam lembur, dan uang makan.
+
+\gambar{absensi}{Absensi harian dan rekap minggu gaji.}
+
+\section{Retur \& Perbaikan}
+Retur adalah barang yang dikembalikan pelanggan karena cacat.
+Buka \menu{Produksi \ke Retur \& Perbaikan} lalu klik \tombol{Catat retur}.
+
+Isi formulirnya:
+\begin{itemize}
+  \item Item proyek, qty, dan alasan.
+  \item Tindakan: Perbaikan, Ganti Baru, atau Refund.
+  \item Biaya perbaikan.
+  \item Bahan yang dipakai beserta jumlahnya (bila ada).
+\end{itemize}
+
+\begin{otomatis}
+\begin{itemize}[leftmargin=1.2em]
+  \item Biaya retur menjadi pengeluaran di \menu{Biaya Operasional}.
+  \item Bahan yang dipakai mengurangi stok gudang.
+  \item Nomor retur dibuat otomatis, misalnya \texttt{RETUR-XII/26/0001}.
+\end{itemize}
+\end{otomatis}
+Status retur (Menunggu Barang, Proses Perbaikan, Selesai, Dikirim Kembali)
+diganti langsung dari dropdown di tabel.
+
+\gambar{retur}{Daftar retur.}
+
+% ================= BAB 5 =================
+\chapter{Gudang}
+
+\section{Stok Bahan Baku}
+\menu{Gudang \ke Stok Bahan Baku} menampilkan stok setiap bahan dan nilai stoknya.
+Statusnya:
+\begin{itemize}
+  \item \textbf{Aman}: stok di atas minimum.
+  \item \textbf{Menipis}: stok sudah di bawah atau sama dengan minimum.
+  \item \textbf{Habis}: stok nol.
+\end{itemize}
+
+\gambar{stok}{Stok bahan baku.}
+
+\begin{otomatis}
+Stok berubah sendiri dari tiga sumber:
+\begin{itemize}[leftmargin=1.2em]
+  \item Penerimaan barang dari pembelian menambah stok.
+  \item Pemakaian di HPP proyek mengurangi stok.
+  \item Bahan untuk retur mengurangi stok.
+\end{itemize}
+\end{otomatis}
+
+\subsection*{Stok opname}
+Saat menghitung stok fisik, klik \tombol{Stok opname}. Pilih bahan, isi jumlah
+fisik, lalu klik \tombol{Sesuaikan stok}. Selisihnya tercatat sebagai
+\textbf{Penyesuaian}.
+
+\subsection*{Kartu stok}
+Klik nama bahan untuk melihat semua riwayat keluar-masuknya beserta saldo berjalan.
+
+\gambar{kartu-stok}{Kartu stok: riwayat masuk, keluar, dan penyesuaian.}
+
+\section{Pembelian Bahan}
+\begin{enumerate}
+  \item Buka \menu{Gudang \ke Pembelian Bahan} lalu klik \tombol{Pembelian baru}.
+  \item Pilih supplier dan tanggal.
+  \item Isi baris barang: bahan, jumlah, harga satuan. Tambah baris dengan
+        \tombolalt{Tambah barang}.
+  \item Di bagian \isian{Penerimaan \& pembayaran}, biarkan kedua centang terisi
+        bila barang datang dan dibayar lunas di tanggal itu (kasus biasa).
+  \item Klik \tombol{Simpan pembelian}.
+\end{enumerate}
+
+\begin{otomatis}
+Setelah pembelian disimpan (kedua centang terisi):
+\begin{itemize}[leftmargin=1.2em]
+  \item Stok bertambah.
+  \item Pembayarannya tercatat di Arus Kas pada tanggal pembelian.
+  \item Harga beli terakhir bahan diperbarui.
+  \item Nomor PO dibuat otomatis, misalnya \texttt{PO/HUBB-0001/IX/26/0001}.
+\end{itemize}
+\end{otomatis}
+
+\gambar{pembelian-baru}{Formulir pembelian bahan.}
+
+\subsection*{Bayar di muka, barang datang belakangan}
+Kadang supplier minta dibayar dulu (DP atau lunas), dan kain baru datang beberapa
+hari kemudian, bahkan bertahap.
+\begin{enumerate}
+  \item Saat membuat pembelian, hapus centang \isian{Barang sudah diterima di tanggal ini}.
+  \item Untuk DP, hapus juga centang \isian{Sudah dibayar lunas} lalu isi
+        \isian{Dibayar sekarang (DP)}. Boleh 0 bila belum membayar.
+  \item Simpan. Statusnya \textbf{Menunggu barang}, dan stok belum bertambah.
+  \item Setiap kali membayar lagi, buka pembelian itu lalu klik
+        \tombol{Catat pembayaran}. Isi tanggal dan jumlahnya.
+  \item Setiap kali barang datang, klik \tombol{Terima barang}. Isi jumlah yang
+        benar-benar datang; boleh sebagian. Stok bertambah pada tanggal itu.
+\end{enumerate}
+
+\begin{otomatis}
+Halaman pembelian menampilkan:
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Uang muka di supplier}: sudah dibayar, barangnya belum datang.
+  \item \textbf{Utang ke supplier}: barang sudah datang, belum dibayar penuh.
+  \item Status \textbf{Menunggu barang}, \textbf{Belum lunas}, atau \textbf{Selesai}.
+\end{itemize}
+Pilih \isian{Belum selesai} di atas daftar pembelian untuk melihat semua pembelian
+yang masih menunggu barang atau belum lunas, dari bulan mana pun.
+\end{otomatis}
+
+\gambar{pembelian-uang-muka}{Pembelian yang sudah dibayar sebagian dan barangnya baru datang sebagian.}
+
+\begin{tips}
+Salah catat? Di halaman pembelian, hapus pembayarannya atau klik
+\tombolalt{Batalkan} pada penerimaan barang. Kas dan stok ikut kembali.
+\end{tips}
+
+% ================= BAB 6 =================
+\chapter{Pengiriman, Invoice, dan Pembayaran}
+
+\section{Surat Jalan}
+Satu surat jalan boleh berisi barang dari beberapa proyek milik pelanggan yang sama.
+
+\begin{enumerate}
+  \item Buka \menu{Pengiriman \& Penagihan \ke Surat Jalan} lalu klik
+        \tombol{Surat jalan baru}.
+  \item Pilih pelanggan. Semua item yang masih punya sisa kirim akan tampil.
+  \item Isi \isian{Qty kirim}, atau klik \tombolalt{Semua} untuk mengirim seluruh sisa.
+  \item Isi tanggal kirim, driver, dan keterangan, lalu klik \tombol{Buat surat jalan}.
+\end{enumerate}
+
+\gambar{surat-jalan-baru}{Membuat surat jalan.}
+
+Setelah barang sampai, buka surat jalannya lalu klik \tombolalt{Konfirmasi diterima}.
+Isi jumlah yang diterima dan reject per item. Aplikasi menghitung
+\textbf{selisih} dan \textbf{lead time} (lama pengiriman).
+
+\gambar{surat-jalan-detail}{Detail surat jalan yang sudah dikonfirmasi diterima.}
+
+\section{Invoice}
+Satu invoice boleh menagih beberapa proyek milik pelanggan yang sama.
+
+\begin{enumerate}
+  \item Buka \menu{Invoice} lalu klik \tombol{Invoice baru}.
+  \item Pilih pelanggan.
+    \begin{itemize}
+      \item Qty tagihan otomatis diisi dengan jumlah yang \textbf{sudah dikirim}
+            tetapi belum ditagih. Angkanya boleh diubah.
+      \item DP proyek yang belum dipotong otomatis mengurangi total.
+    \end{itemize}
+  \item Isi jatuh tempo, metode pembayaran, dan cashback (bila ada).
+  \item Klik \tombol{Buat draft invoice}.
+  \item Periksa draft. Kalau sudah benar, klik \tombol{Terbitkan}.
+\end{enumerate}
+
+\begin{penting}
+Invoice yang sudah \textbf{Terbit} dikunci dan tidak bisa diubah lagi. Pembayaran
+hanya bisa dicatat untuk invoice yang sudah terbit. Kalau ada yang salah, cek
+dengan teliti saat masih draft.
+\end{penting}
+
+\gambar{invoice-detail}{Invoice yang sudah lunas.}
+
+\subsection*{Mencatat pembayaran invoice}
+Klik \tombol{Catat pembayaran} di detail invoice. Pilih jenisnya (Termin,
+Pelunasan, Bonus, atau lainnya), lalu isi tanggal, nominal, dan metode.
+
+Status invoice berubah sendiri: \textbf{Belum dibayar} \ke \textbf{Dibayar
+sebagian} \ke \textbf{Lunas}. Pembayaran yang melebihi sisa tagihan ditolak.
+
+\section{Pembayaran (semua uang masuk)}
+\menu{Pembayaran} menampilkan semua uang masuk per bulan: DP, termin, pelunasan,
+bonus, dan pemasukan lain. Pemasukan di luar invoice (misalnya penjualan sisa kain)
+dicatat lewat \tombol{Catat pemasukan}.
+
+\gambar{pembayaran}{Daftar uang masuk per bulan.}
+
+\begin{penting}
+DP yang sudah dipotong di invoice tidak bisa dihapus. Hapus dulu invoice draft
+terkait bila memang perlu.
+\end{penting}
+
+\section{Mencetak dan menyimpan PDF}
+Invoice, surat jalan, dan slip gaji punya tombol \tombolalt{Cetak / PDF}.
+
+\begin{enumerate}
+  \item Klik tombol tersebut. Halaman A4 siap cetak akan terbuka.
+  \item Klik \tombol{Cetak / Simpan PDF}.
+  \item Di dialog cetak browser, pilih printer, atau pilih \textbf{Simpan sebagai PDF}
+        untuk menyimpannya sebagai file.
+\end{enumerate}
+Nama file otomatis mengikuti format lama, misalnya
+\texttt{Invoice - HUBB-INV-12-2026-0001.pdf}.
+
+\gambar[0.75\linewidth]{cetak-invoice}{Tampilan cetak invoice. Stempel LUNAS muncul otomatis.}
+
+\begin{tips}
+Kalau di PDF muncul tanggal atau alamat situs di pinggir halaman, matikan opsi
+\textit{Header dan footer} di \textit{Setelan lainnya} pada dialog cetak.
+\end{tips}
+
+% ================= BAB 7 =================
+\chapter{Penggajian Mingguan}\label{ch:gaji}
+Gaji dihitung per minggu, sesuai hari mulai di \menu{Info Perusahaan}.
+
+\begin{itemize}
+  \item \textbf{Borongan} = jumlah upah dari Laporan Kerja Harian.
+  \item \textbf{Harian} = hari hadir $\times$ upah harian $+$ lembur $+$ uang makan.
+\end{itemize}
+
+\section{Langkah membuat gaji}
+\begin{enumerate}
+  \item Pastikan Laporan Kerja dan Absensi minggu itu sudah lengkap.
+  \item Buka \menu{SDM \ke Penggajian Mingguan} lalu klik \tombol{Buat gaji minggu ini}.
+  \item Pilih tanggal di minggu tersebut lalu klik \tombol{Hitung gaji}.
+        Kode gaji dibuat otomatis, misalnya \texttt{GAJI-2026-W36}.
+  \item Untuk tunjangan atau potongan (misalnya kasbon), klik \tombolalt{Ubah} di
+        baris karyawan, isi nominal dan catatannya, lalu simpan.
+  \item Kalau ada laporan kerja atau absensi yang ditambahkan setelahnya, klik
+        \tombolalt{Hitung ulang}. Tunjangan dan potongan tetap dipertahankan.
+  \item Setelah uang dibayarkan, klik \tombol{Tandai dibayar} lalu isi tanggal bayar.
+\end{enumerate}
+
+\gambar{gaji-detail}{Gaji mingguan yang sudah dibayar.}
+
+\begin{otomatis}
+Saat gaji ditandai dibayar:
+\begin{itemize}[leftmargin=1.2em]
+  \item Laporan kerja dan absensi minggu itu dikunci (berstatus Dibayar).
+  \item Tiga pengeluaran dibuat di \menu{Arus Kas}: Gaji Borongan, Gaji Harian,
+        dan Uang Makan.
+\end{itemize}
+\end{otomatis}
+
+\section{Slip gaji}
+Klik \tombolalt{Cetak slip gaji}. Slip untuk semua karyawan dicetak sekaligus,
+lengkap dengan rincian pekerjaan, tunjangan, potongan, dan take home pay.
+
+\section{Membatalkan pembayaran (khusus Owner)}
+Kalau ternyata ada kesalahan, Owner bisa klik \tombolalt{Batalkan pembayaran}.
+
+Pengeluaran gaji dihapus dari arus kas, dan laporan kerja serta absensi bisa diubah
+lagi. Setelah diperbaiki, klik \tombolalt{Hitung ulang} lalu \tombol{Tandai dibayar}
+kembali.
+
+% ================= BAB 8 =================
+\chapter{Keuangan}
+
+\section{Biaya Operasional (OPEX)}
+Buka \menu{Keuangan \ke Biaya Operasional} lalu klik \tombol{Catat pengeluaran}.
+Isi tanggal, kategori (listrik, servis mesin, dan lain-lain), deskripsi, dan nominal.
+
+\begin{otomatis}
+Pengeluaran dari gaji dan retur masuk ke daftar ini secara otomatis. Pengeluaran
+itu tidak bisa diubah di sini; ubahlah dari halaman asalnya.
+\end{otomatis}
+
+\gambar{opex}{Daftar biaya operasional bulan September (data contoh).}
+
+\section{Arus Kas}
+\menu{Keuangan \ke Arus Kas} menampilkan semua uang masuk dan keluar per bulan:
+\begin{itemize}
+  \item Saldo awal bulan.
+  \item Pemasukan (pembayaran pelanggan).
+  \item Pengeluaran (OPEX, gaji, retur, pembayaran ke supplier).
+  \item Saldo akhir.
+\end{itemize}
+Perhitungannya dimulai dari \isian{Saldo awal kas} di Info Perusahaan. Saldo awal
+cukup diisi sekali, saat mulai memakai aplikasi. Saldo awal tiap bulan dihitung
+otomatis dari saldo akhir bulan sebelumnya.
+
+\gambar{arus-kas}{Arus kas bulanan.}
+
+\subsection{Cocokkan saldo}
+Kadang saldo di aplikasi tidak sama dengan uang yang benar-benar ada, misalnya karena
+biaya admin bank atau belanja tunai yang lupa dicatat. Jangan ubah saldo awal di
+Pengaturan; pakai \tombol{Cocokkan saldo} di \menu{Arus Kas}:
+\begin{enumerate}
+  \item Isi \isian{Tanggal}, lalu \isian{Saldo sebenarnya}: total uang tunai dan
+        rekening pada akhir tanggal itu.
+  \item Isi \isian{Catatan} bila tahu penyebabnya, lalu simpan.
+\end{enumerate}
+Aplikasi membandingkannya dengan saldo di aplikasi pada tanggal yang sama. Selisihnya
+dicatat sebagai baris \textbf{Penyesuaian}: \emph{kas kurang} di kolom Keluar, atau
+\emph{kas lebih} di kolom Masuk. Kalau saldonya sudah sama, tidak ada yang dicatat.
+Daftar \textbf{Pencocokan saldo bulan ini} di bawah tabel menampilkan saldo di
+aplikasi, saldo sebenarnya, dan selisihnya. Klik \tombolalt{Hapus} bila salah, lalu
+cocokkan ulang.
+
+\begin{tips}
+Kalau penyebab selisihnya ketemu belakangan, misalnya biaya listrik yang lupa dicatat,
+catat biayanya di \menu{Biaya Operasional}, hapus penyesuaiannya, lalu cocokkan ulang.
+\end{tips}
+
+\section{Anggaran}
+Buka \menu{Keuangan \ke Anggaran}. Isi anggaran per kategori untuk setiap bulan
+lalu klik \tombol{Simpan anggaran}. Tabel akan menampilkan realisasi, persentase
+pemakaian, dan sisa anggaran. Sisa negatif berarti anggaran terlampaui.
+
+\gambar{anggaran}{Anggaran dibandingkan realisasi.}
+
+% ================= BAB 9 =================
+\chapter{Dashboard}
+\menu{Dashboard} adalah ringkasan bisnis untuk satu bulan. Pilih bulan, tahun,
+brand, dan metode pencatatan di kanan atas.
+
+\gambar{dashboard}{Dashboard bulanan (data contoh).}
+
+\begin{description}[style=nextline,leftmargin=1.2em]
+  \item[Accrual basis (bawaan)] Omset dan HPP diakui pada bulan proyek
+        \emph{masuk}, walaupun uangnya belum diterima. Cocok untuk melihat
+        untung-rugi order.
+  \item[Cash basis] Hanya menghitung uang yang benar-benar masuk dan keluar di bulan
+        itu. Cocok untuk melihat kondisi kas.
+\end{description}
+
+Penjelasan angka-angkanya:
+\begin{itemize}
+  \item \textbf{Laba kotor} = Omset $-$ HPP.
+  \item \textbf{OPEX} tidak termasuk Gaji Borongan, karena gaji borongan sudah
+        masuk HPP sehingga tidak dihitung dua kali.
+  \item \textbf{Laba bersih} = Laba kotor $-$ OPEX.
+\end{itemize}
+
+Bagian lain di dashboard:
+\begin{itemize}
+  \item Proyek berjalan.
+  \item Deadline 7 hari ke depan, termasuk yang sudah lewat.
+  \item Piutang.
+  \item Stok perlu restock.
+  \item Produk terlaris dan omset per brand.
+  \item Tren 6 bulan.
+\end{itemize}
+
+Kalau filter brand dipilih, OPEX tidak ditampilkan karena biaya operasional
+tidak dibagi per brand.
+
+% ================= BAB 10 =================
+\chapter{Arsip dan Hapus Data Lama}\label{ch:arsip}
+Semakin lama aplikasi dipakai, semakin banyak proyek selesai yang menumpuk di
+daftar. Ada dua langkah untuk merapikannya:
+
+\begin{description}[style=nextline,leftmargin=1.2em]
+  \item[Arsipkan] Proyek yang sudah tuntas disembunyikan dari daftar kerja.
+        Datanya masih ada dan bisa dipulihkan kapan saja.
+  \item[Hapus permanen] Data lama dibuang dari aplikasi setelah diunduh sebagai
+        file Excel. Langkah ini tidak bisa dibatalkan.
+\end{description}
+
+\section{Mengarsipkan proyek}
+Proyek boleh diarsipkan bila semua syarat ini terpenuhi:
+\begin{itemize}
+  \item Statusnya bukan Waiting List atau Produksi.
+  \item Tidak ada invoice yang masih draft.
+  \item Tidak ada invoice yang belum lunas.
+  \item Semua laporan kerjanya sudah masuk gaji yang dibayar.
+\end{itemize}
+Kalau ada syarat yang belum terpenuhi, aplikasi menolak dan menyebutkan alasannya.
+
+Ada dua cara mengarsipkan:
+\begin{enumerate}
+  \item \textbf{Satu per satu} (Owner dan Admin). Buka halaman detail proyek, lalu
+        klik \tombolalt{Arsipkan}. Aplikasi menampilkan peringatan lebih dulu bila
+        proyek itu belum dikirim atau ditagih penuh, punya DP yang belum dipotong di
+        invoice, punya retur yang belum selesai, atau punya surat jalan yang belum
+        dikonfirmasi diterima. Anda tetap bisa melanjutkan.
+  \item \textbf{Sekaligus} (Owner). Buka \menu{Pengaturan \ke Arsip Data}, lalu klik
+        \tombol{Arsipkan semua}. Yang diambil hanya proyek berstatus Dikirim yang
+        tidak punya peringatan apa pun dan tidak punya transaksi selama 30 hari
+        terakhir.
+\end{enumerate}
+
+\gambar{arsip-proyek}{Arsip Data: proyek tuntas yang siap diarsipkan sekaligus.}
+
+Setelah proyek diarsipkan:
+\begin{itemize}
+  \item Proyek hilang dari \menu{List Proyek} dan dari pilihan di semua formulir:
+        cutting, laporan kerja, retur, surat jalan, invoice, pembayaran, dan biaya
+        operasional.
+  \item Proyek tidak bisa diubah. Semua tombol ubah disembunyikan.
+  \item Dashboard dan laporan bulan lamanya tetap menghitung proyek itu.
+\end{itemize}
+
+Untuk melihat arsip, buka \menu{Proyek \ke List Proyek} dan ganti filter
+\isian{Proyek aktif} menjadi \isian{Arsip}. Untuk mengembalikan proyek ke daftar
+kerja, buka proyeknya lalu klik \tombolalt{Pulihkan}.
+
+\gambar{proyek-arsip}{Proyek yang diarsipkan hanya bisa dilihat sampai dipulihkan.}
+
+\begin{tips}
+Ada retur untuk order lama yang sudah diarsipkan? Pulihkan proyeknya, catat
+returnya, lalu arsipkan lagi.
+\end{tips}
+
+\section{Menghapus data lama secara permanen}
+Hanya Owner yang bisa melakukannya, dari \menu{Pengaturan \ke Arsip Data}.
+
+\begin{enumerate}
+  \item Pilih bulan dan tahun batas. Semua data yang sudah tuntas \emph{sampai akhir
+        bulan itu} akan dihapus. Data 6 bulan terakhir tidak bisa dihapus.
+  \item Periksa pratinjau: jumlah baris per jenis data, proyek arsip yang
+        \emph{ditahan} beserta alasannya, dan saldo yang dibawa.
+  \item Klik \tombolalt{Unduh arsip (.xlsx)}. File Excel berisi sheet Ringkasan dan
+        satu sheet per jenis data. Simpan di tempat aman.
+  \item Tombol \tombol{Hapus permanen} muncul setelah file diunduh. Klik tombol itu,
+        ketik \texttt{HAPUS}, lalu konfirmasi.
+\end{enumerate}
+
+\gambar{arsip-hapus}{Pratinjau hapus permanen dan riwayat penghapusan.}
+
+\begin{penting}
+Aplikasi tidak menyimpan salinan. File Excel yang Anda unduh adalah satu-satunya
+catatan data yang dihapus, dan penghapusan tidak bisa dibatalkan. Aturan pajak
+(UU KUP Pasal 28 ayat 11) mewajibkan catatan pembukuan disimpan 10 tahun, jadi
+simpan filenya di lebih dari satu tempat.
+\end{penting}
+
+Penghapusan ditolak dalam dua keadaan:
+\begin{itemize}
+  \item Sampai tanggal batas masih ada laporan kerja atau absensi yang belum
+        digaji, atau gaji yang masih draft. Bereskan dulu.
+  \item Data berubah setelah file diunduh. Unduh ulang arsipnya, lalu hapus lagi.
+\end{itemize}
+
+\section{Yang dihapus dan yang tidak}
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Dihapus (bertanggal sampai batas)} & \textbf{Tidak pernah dihapus} \\
+\midrule
+Proyek \emph{yang sudah diarsipkan}, beserta item, biaya, riwayat tarif, cutting,
+laporan kerja, retur, surat jalan, invoice, dan pembayarannya &
+Master data: pelanggan, supplier, karyawan, produk, bahan, aset, daftar pilihan,
+pengguna, dan pengaturan \\
+\addlinespace
+Biaya operasional yang diinput manual, pencocokan saldo kas, pembelian bahan yang sudah selesai (lunas dan barang lengkap), dan stok opname &
+Proyek yang belum diarsipkan, beserta semua transaksinya \\
+\addlinespace
+Gaji yang sudah dibayar, beserta absensinya & Invoice yang belum lunas \\
+\addlinespace
+Pemasukan lain yang tidak terkait proyek, dan anggaran bulan-bulan itu &
+Nomor urut dokumen (tidak ada nomor yang terpakai ulang) \\
+\bottomrule
+\end{tabularx}
+\caption{Cakupan hapus permanen.}
+\end{table}
+
+Proyek arsip \emph{ditahan} (tidak ikut dihapus) dalam dua keadaan:
+\begin{itemize}
+  \item Proyek itu masih punya transaksi setelah tanggal batas.
+  \item Proyek itu berada di satu invoice atau satu surat jalan dengan proyek lain
+        yang belum bisa dihapus. Karena itu satu proyek yang belum lunas bisa
+        menahan proyek lain dari pelanggan yang sama.
+\end{itemize}
+Pratinjau menampilkan setiap proyek yang ditahan beserta alasannya.
+
+\begin{otomatis}
+Saldo kas, stok bahan, serta omzet dan tier pelanggan tidak berubah karena
+penghapusan. Di kartu stok, mutasi lama diganti satu baris ``Saldo data yang
+dihapus''. Sebelum selesai, aplikasi membandingkan angka sebelum dan sesudah;
+kalau ada yang berbeda, seluruh penghapusan dibatalkan.
+\end{otomatis}
+
+\section{Setelah data dihapus}
+\begin{itemize}
+  \item Halaman berfilter bulan menampilkan peringatan bila periode yang dibuka
+        sudah dihapus. Angka di periode itu hanya berasal dari data yang masih
+        ditahan, jadi tidak lengkap.
+  \item Absensi, laporan kerja, gaji baru, dan stok opname tidak bisa memakai
+        tanggal di periode yang sudah dihapus.
+  \item \isian{Saldo awal per tanggal} di \menu{Pengaturan \ke Info Perusahaan}
+        hanya bisa dipindah ke tanggal setelah batas hapus.
+  \item Setiap penghapusan tercatat di bagian \textit{Riwayat penghapusan}: batas
+        tanggal, waktu, pelaku, jumlah baris, dan ringkasan per bulan.
+\end{itemize}
+
+% ================= BAB 11 =================
+\chapter{Rutinitas Kerja}
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash\bfseries}p{3.1cm} X >{\raggedright\arraybackslash}p{2.6cm}}
+\toprule
+Kapan & Yang dilakukan & Oleh \\
+\midrule
+Setiap ada order & Buat proyek, catat DP bila ada & Admin \\
+Setiap hari & Catat cutting, laporan kerja harian, absensi & Produksi / Admin \\
+Saat kirim barang & Buat surat jalan, cetak, lalu konfirmasi diterima & Produksi / Admin \\
+Setelah kirim & Buat invoice, terbitkan, kirim PDF ke pelanggan & Admin \\
+Saat uang masuk & Catat pembayaran di invoice & Admin \\
+Saat beli bahan & Catat pembelian bahan & Admin \\
+Setiap minggu & Buat gaji, cek, tandai dibayar, cetak slip & Admin / Owner \\
+Setiap bulan & Catat OPEX, stok opname, cek arus kas, anggaran, dashboard & Owner / Admin \\
+Setiap tahun & Arsipkan proyek tuntas; unduh lalu hapus data lama bila perlu (Bab~\ref{ch:arsip}) & Owner \\
+\bottomrule
+\end{tabularx}
+\caption{Jadwal pencatatan yang disarankan.}
+\end{table}
+
+% ================= BAB 12 =================
+\chapter{Pertanyaan yang Sering Muncul}
+
+\begin{description}[style=nextline,leftmargin=1.2em,itemsep=6pt]
+  \item[Menu yang saya cari tidak ada.]
+    Menu disesuaikan dengan peran akun Anda. Minta Owner mengecek peran Anda di
+    \menu{Pengaturan \ke Pengguna}.
+  \item[Proyek lama tidak muncul di List Proyek.]
+    Kemungkinan proyek itu sudah diarsipkan. Ganti filter \isian{Proyek aktif}
+    menjadi \isian{Arsip}. Kalau di arsip juga tidak ada, proyek itu sudah dihapus
+    permanen dan datanya ada di file arsip (Bab~\ref{ch:arsip}).
+  \item[Absensi atau laporan kerja di tanggal lama ditolak.]
+    Data sampai tanggal itu sudah dihapus permanen, jadi tanggalnya tidak bisa
+    dipakai lagi. Pakai tanggal setelah batas hapus.
+  \item[Tombol Ubah atau Hapus tidak muncul di laporan kerja.]
+    Laporan itu sudah masuk gaji yang dibayar. Owner perlu membatalkan pembayaran
+    gaji minggu itu terlebih dahulu.
+  \item[Invoice salah, padahal sudah terbit.]
+    Invoice yang sudah terbit dikunci. Catat koreksinya lewat pembayaran atau
+    invoice baru, dan diskusikan dengan Owner.
+  \item[Item tidak muncul saat membuat surat jalan atau invoice.]
+    Untuk surat jalan, item harus masih punya sisa yang belum dikirim. Untuk invoice,
+    barang harus sudah dikirim tetapi belum ditagih. Pastikan juga pelanggan yang
+    dipilih benar.
+  \item[HPP proyek berubah sendiri.]
+    HPP ikut berubah saat ada laporan kerja baru, perubahan tarif, atau biaya
+    tambahan. Upah untuk sisa qty yang belum dijahit dihitung sebagai estimasi.
+  \item[Stok tidak sesuai kondisi fisik.]
+    Lakukan \tombolalt{Stok opname}. Lihat kartu stok untuk menelusuri asal selisihnya.
+  \item[Angka OPEX di dashboard berbeda dengan halaman Biaya Operasional.]
+    Itu wajar. Dashboard tidak menghitung Gaji Borongan karena gaji borongan sudah
+    masuk HPP.
+\end{description}
+
+\appendix
+\chapter{Format Nomor Dokumen}
+Semua nomor dibuat otomatis dan berurutan.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{ll}
+\toprule
+Dokumen & Contoh nomor \\
+\midrule
+Pelanggan / Supplier / Karyawan & \texttt{CST-001}, \texttt{SUP-001}, \texttt{KR-001} \\
+Produk / Bahan & \texttt{PRD-001}, \texttt{BHN-001} \\
+Proyek & \texttt{HUBB-0001/IX/26/0001} \\
+Pembelian (PO) & \texttt{PO/HUBB-0001/VI/26/0001} \\
+Surat jalan & \texttt{HUBB/SJ/09/26/0001} \\
+Invoice & \texttt{HUBB/INV/09/2026/0001} \\
+Retur & \texttt{RETUR-XII/26/0001} \\
+Gaji mingguan & \texttt{GAJI-2026-W36} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

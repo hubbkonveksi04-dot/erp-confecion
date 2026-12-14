@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { archivedError } from "@/lib/archive";
 import { codes } from "@/lib/codes";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
@@ -37,6 +38,8 @@ export async function saveDelivery(_prev: FormState, formData: FormData): Promis
   if (!lines.success) return failure(lines.error.issues[0].message, values);
   const toShip = lines.data.filter((l) => l.qty > 0);
   if (!toShip.length) return failure("Isi qty kirim minimal untuk satu item.", values);
+  const locked = await archivedError({ itemIds: toShip.map((l) => l.projectItemId) });
+  if (locked) return failure(locked, values);
 
   // Validasi: item milik pelanggan ini & qty tidak melebihi sisa yang belum dikirim.
   const items = await db.projectItem.findMany({
@@ -100,6 +103,8 @@ export async function confirmReceived(_prev: FormState, formData: FormData): Pro
 
   const delivery = await db.delivery.findUnique({ where: { id: parsed.data.deliveryId }, include: { items: true } });
   if (!delivery) return failure("Surat jalan tidak ditemukan.");
+  const locked = await archivedError({ itemIds: delivery.items.map((i) => i.projectItemId) });
+  if (locked) return failure(locked, values);
   const receivedDate = parseDate(parsed.data.receivedDate);
   if (receivedDate < delivery.date) return failure("Tanggal diterima tidak boleh sebelum tanggal kirim.", values);
 
@@ -121,9 +126,11 @@ export async function confirmReceived(_prev: FormState, formData: FormData): Pro
 
 export async function deleteDelivery(id: string): Promise<FormState> {
   await requireUser();
-  const d = await db.delivery.findUnique({ where: { id } });
+  const d = await db.delivery.findUnique({ where: { id }, include: { items: { select: { projectItemId: true } } } });
   if (!d) return failure("Surat jalan tidak ditemukan.");
   if (d.status === "DITERIMA") return failure("Surat jalan yang sudah diterima tidak bisa dihapus.");
+  const locked = await archivedError({ itemIds: d.items.map((i) => i.projectItemId) });
+  if (locked) return failure(locked);
   await db.delivery.delete({ where: { id } });
   revalidatePath("/surat-jalan");
   return success(`${d.code} dihapus.`);

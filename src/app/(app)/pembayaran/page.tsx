@@ -7,6 +7,7 @@ import { EntityDialog } from "@/components/entity-dialog";
 import type { FieldDef } from "@/components/fields";
 import { MonthFilter } from "@/components/filters";
 import { PageHeader } from "@/components/page-header";
+import { PurgedNotice } from "@/components/purged-notice";
 import { EmptyRow } from "@/components/stat";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
@@ -34,7 +35,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/pembaya
     }),
     customerOptions(),
     db.project.findMany({
-      where: { status: { not: "DIKIRIM" } },
+      where: { status: { not: "DIKIRIM" }, archivedAt: null },
       orderBy: { entryDate: "desc" },
       include: { customer: { select: { name: true } } },
     }),
@@ -80,6 +81,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/pembaya
           </div>
         }
       />
+      <PurgedNotice year={year} month={month} />
       <Card className="py-0">
         <Table>
           <TableHeader>

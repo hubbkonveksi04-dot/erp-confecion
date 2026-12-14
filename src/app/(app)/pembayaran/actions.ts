@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { archivedError } from "@/lib/archive";
 import { invoiceInclude, invoiceTotals } from "@/lib/billing";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/dal";
@@ -19,6 +20,13 @@ const schema = z.object({
   notes: optionalText(300),
 });
 
+/** Proyek yang ditagih di sebuah invoice (untuk menolak perubahan pada proyek arsip). */
+async function invoiceProjectIds(invoiceId: string | null | undefined) {
+  if (!invoiceId) return [];
+  const rows = await db.invoiceProject.findMany({ where: { invoiceId }, select: { projectId: true } });
+  return rows.map((r) => r.projectId);
+}
+
 /** Pemasukan: DP proyek, pembayaran invoice (termin/pelunasan), bonus, pendapatan lain. */
 export async function savePayment(_prev: FormState, formData: FormData): Promise<FormState> {
   await requireRole("OWNER", "ADMIN");
@@ -27,6 +35,8 @@ export async function savePayment(_prev: FormState, formData: FormData): Promise
   if (!parsed.success) return invalid(parsed.error, values);
   const d = parsed.data;
   let customerId = d.customerId ?? "";
+  const locked = await archivedError({ projectIds: [d.projectId, ...(await invoiceProjectIds(d.invoiceId))] });
+  if (locked) return failure(locked, values);
 
   if (d.invoiceId) {
     const inv = await db.invoice.findUnique({ where: { id: d.invoiceId }, include: invoiceInclude });
@@ -69,6 +79,8 @@ export async function deletePayment(id: string): Promise<FormState> {
   await requireRole("OWNER", "ADMIN");
   const p = await db.payment.findUnique({ where: { id } });
   if (!p) return failure("Pembayaran tidak ditemukan.");
+  const locked = await archivedError({ projectIds: [p.projectId, ...(await invoiceProjectIds(p.invoiceId))] });
+  if (locked) return failure(locked);
   if (p.type === "DP" && p.projectId) {
     // DP yang sudah dipotong di invoice tidak boleh hilang.
     const [dpTotal, deducted] = await Promise.all([

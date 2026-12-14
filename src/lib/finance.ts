@@ -1,12 +1,13 @@
 import "server-only";
 import { db } from "./db";
+import { formatRupiah } from "./format";
 import { PAYMENT_TYPE_LABEL } from "./labels";
 import { getSettings } from "./settings";
 
 export type CashEntry = {
   id: string;
   date: Date;
-  kind: "Pemasukan" | "Pengeluaran" | "Pembelian";
+  kind: "Pemasukan" | "Pengeluaran" | "Pembelian" | "Penyesuaian";
   ref: string;
   description: string;
   amountIn: number;
@@ -14,16 +15,20 @@ export type CashEntry = {
   href?: string;
 };
 
-/** Semua transaksi kas pada [from, to): pembayaran masuk, pengeluaran, pembelian bahan. */
+/** Semua transaksi kas pada [from, to): pembayaran masuk, pengeluaran, pembayaran ke supplier, penyesuaian (cocokkan saldo). */
 export async function cashEntries(from: Date, to: Date): Promise<CashEntry[]> {
   const range = { gte: from, lt: to };
-  const [payments, expenses, purchases] = await Promise.all([
+  const [payments, expenses, purchases, adjustments] = await Promise.all([
     db.payment.findMany({
       where: { date: range },
       include: { customer: { select: { name: true } }, invoice: { select: { id: true, code: true } }, project: { select: { id: true, code: true } } },
     }),
     db.expense.findMany({ where: { date: range } }),
-    db.purchase.findMany({ where: { date: range }, include: { supplier: { select: { name: true } }, items: { select: { total: true } } } }),
+    db.supplierPayment.findMany({
+      where: { date: range },
+      include: { purchase: { select: { id: true, code: true, supplier: { select: { name: true } } } } },
+    }),
+    db.cashAdjustment.findMany({ where: { date: range } }),
   ]);
   const entries: CashEntry[] = [
     ...payments.map((p) => ({
@@ -46,25 +51,42 @@ export async function cashEntries(from: Date, to: Date): Promise<CashEntry[]> {
       amountOut: e.amount,
       href: e.payrollId ? `/sdm/gaji/${e.payrollId}` : undefined,
     })),
-    ...purchases.map((p) => ({
-      id: p.id,
-      date: p.date,
+    ...purchases.map((sp) => ({
+      id: sp.id,
+      date: sp.date,
       kind: "Pembelian" as const,
-      ref: p.code,
-      description: `Pembelian bahan · ${p.supplier.name}`,
+      ref: sp.purchase.code,
+      description: `Bayar supplier · ${sp.purchase.supplier.name}${sp.notes ? ` · ${sp.notes}` : ""}`,
       amountIn: 0,
-      amountOut: p.items.reduce((s, i) => s + i.total, 0),
-      href: `/gudang/pembelian/${p.id}`,
+      amountOut: sp.amount,
+      href: `/gudang/pembelian/${sp.purchase.id}`,
+    })),
+    ...adjustments.map((a) => ({
+      id: a.id,
+      date: a.date,
+      kind: "Penyesuaian" as const,
+      ref: "Cocokkan saldo",
+      description: adjustmentDescription(a),
+      amountIn: Math.max(a.amount, 0),
+      amountOut: Math.max(-a.amount, 0),
     })),
   ];
   return entries.sort((a, b) => a.date.getTime() - b.date.getTime() || a.kind.localeCompare(b.kind));
 }
 
-/** Saldo kas pada awal tanggal `at` = saldo awal (Pengaturan) + semua transaksi sejak tanggal saldo awal. */
+export function adjustmentDescription(a: { amount: number; recordedBalance: number; actualBalance: number; notes: string | null }) {
+  const what = a.amount > 0 ? "Kas lebih" : "Kas kurang";
+  return `${what} · saldo sebenarnya ${formatRupiah(a.actualBalance)}, di aplikasi ${formatRupiah(a.recordedBalance)}${a.notes ? ` · ${a.notes}` : ""}`;
+}
+
+/**
+ * Saldo kas pada awal tanggal `at` = saldo awal (Pengaturan) + semua transaksi sejak tanggal saldo awal
+ * + archivedCashNet (transaksi sejak tanggal saldo awal yang sudah dihapus permanen lewat Arsip Data).
+ */
 export async function cashBalanceAt(at: Date): Promise<{ balance: number; openingDate: Date }> {
   const s = await getSettings();
   if (at <= s.openingCashDate) return { balance: s.openingCashBalance, openingDate: s.openingCashDate };
   const entries = await cashEntries(s.openingCashDate, at);
   const net = entries.reduce((sum, e) => sum + e.amountIn - e.amountOut, 0);
-  return { balance: s.openingCashBalance + net, openingDate: s.openingCashDate };
+  return { balance: s.openingCashBalance + s.archivedCashNet + net, openingDate: s.openingCashDate };
 }

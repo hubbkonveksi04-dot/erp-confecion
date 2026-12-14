@@ -16,7 +16,10 @@ import { Prisma, PrismaClient, type ItemProgress, type ProjectStatus } from "@pr
 
 const db = new PrismaClient();
 const args = process.argv.slice(2);
-const dryRun = args.includes("--dry-run");
+// Di PowerShell, `npm run import:excel -- "<folder>" --dry-run` kehilangan tanda `--` (npm.ps1), sehingga
+// --dry-run ditelan npm dan hanya sampai ke sini sebagai npm_config_dry_run. Tanpa pemeriksaan kedua,
+// "dry run" di PowerShell akan benar-benar menyimpan.
+const dryRun = args.includes("--dry-run") || process.env.npm_config_dry_run === "true";
 const folder = args.find((a) => !a.startsWith("--"));
 
 // ── Pembacaan sel ──
@@ -98,6 +101,15 @@ class DryRun extends Error {}
 
 async function main() {
   if (!folder) throw new Error('Pemakaian: npm run import:excel -- "<folder Excel>" [--dry-run]');
+  // Tampilkan dulu mode dan database tujuan (tanpa password), supaya tidak salah sasaran.
+  let target = "(DATABASE_URL tidak terbaca)";
+  try {
+    const u = new URL(process.env.DATABASE_URL ?? "");
+    target = `${u.hostname}${u.pathname}`;
+  } catch {
+    /* biarkan keterangan bawaan */
+  }
+  console.log(`${dryRun ? "DRY RUN (tidak menyimpan)" : "MENYIMPAN"} → database ${target}`);
   if ((await db.project.count()) > 0) {
     throw new Error("Database sudah berisi proyek. Import hanya untuk database baru agar data tidak dobel.");
   }
@@ -431,7 +443,8 @@ async function main() {
 
       if (dryRun) throw new DryRun();
     },
-    { timeout: 120_000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    // Ke Supabase lewat internet tiap query butuh puluhan milidetik, jadi ribuan baris bisa lebih dari 2 menit.
+    { timeout: 600_000, maxWait: 15_000, isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   ).catch((e) => {
     if (!(e instanceof DryRun)) throw e;
   });

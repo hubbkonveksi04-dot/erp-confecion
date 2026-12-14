@@ -12,7 +12,7 @@ export default async function NewPurchasePage() {
   const [suppliers, materials] = await Promise.all([supplierOptions(), materialOptions()]);
   return (
     <>
-      <PageHeader title="Pembelian bahan baru" description="Stok bertambah otomatis dan harga beli terakhir bahan ikut diperbarui." />
+      <PageHeader title="Pembelian bahan baru" description="Stok bertambah saat barang diterima, dan kas berkurang saat supplier dibayar. Keduanya bisa di tanggal pembelian atau belakangan." />
       <PurchaseForm today={todayInput()} suppliers={suppliers} materials={materials} />
     </>
   );

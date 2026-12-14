@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { archivedError, loadProjectFacts } from "@/lib/archive";
 import { codes } from "@/lib/codes";
 import { db } from "@/lib/db";
 import { requireRole, requireUser } from "@/lib/dal";
@@ -91,6 +92,9 @@ export async function saveProject(_prev: FormState, formData: FormData): Promise
     revalidatePath("/proyek");
     redirect(`/proyek/${created.id}`);
   }
+
+  const locked = await archivedError({ projectIds: [id] });
+  if (locked) return failure(locked, values);
 
   const existing = await db.project.findUnique({
     where: { id },
@@ -192,6 +196,7 @@ export async function deleteProject(id: string): Promise<FormState> {
     },
   });
   if (!p) return failure("Proyek tidak ditemukan.");
+  if (p.archivedAt) return failure("Proyek arsip tidak bisa dihapus dari sini. Pulihkan dulu, atau hapus lewat Pengaturan › Arsip Data.");
   const used =
     p._count.payments + p._count.invoiceProjects + p.items.reduce((s, i) => s + Object.values(i._count).reduce((a, b) => a + b, 0), 0);
   if (used > 0) return failure("Proyek sudah punya laporan kerja, pengiriman, invoice, atau pembayaran, jadi tidak bisa dihapus.");
@@ -206,6 +211,8 @@ export async function updateProjectStatus(id: string, status: string): Promise<F
   await requireUser();
   const parsed = statusSchema.safeParse(status);
   if (!parsed.success) return failure("Status tidak valid.");
+  const locked = await archivedError({ projectIds: [id] });
+  if (locked) return failure(locked);
   await db.project.update({ where: { id }, data: { status: parsed.data } });
   revalidatePath(`/proyek/${id}`);
   revalidatePath("/proyek");
@@ -218,6 +225,8 @@ export async function updateItemProgress(itemId: string, progress: string): Prom
   await requireUser();
   const parsed = progressSchema.safeParse(progress);
   if (!parsed.success) return failure("Progres tidak valid.");
+  const locked = await archivedError({ itemIds: [itemId] });
+  if (locked) return failure(locked);
   const item = await db.projectItem.update({ where: { id: itemId }, data: { progress: parsed.data } });
   revalidatePath(`/proyek/${item.projectId}`);
   return success("Progres item diperbarui.");
@@ -242,6 +251,8 @@ export async function saveCost(_prev: FormState, formData: FormData): Promise<Fo
   const parsed = costSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
   const { date, ...c } = parsed.data;
+  const locked = await archivedError({ projectIds: [c.projectId] });
+  if (locked) return failure(locked, values);
   const day = parseDate(date);
   const total = Math.round(c.qty * c.unitPrice);
 
@@ -268,7 +279,40 @@ export async function saveCost(_prev: FormState, formData: FormData): Promise<Fo
 
 export async function deleteCost(id: string): Promise<FormState> {
   await requireRole("OWNER", "ADMIN");
+  const existing = await db.projectCost.findUnique({ where: { id }, select: { projectId: true } });
+  if (!existing) return failure("Biaya tidak ditemukan.");
+  const locked = await archivedError({ projectIds: [existing.projectId] });
+  if (locked) return failure(locked);
   const cost = await db.projectCost.delete({ where: { id } });
   revalidatePath(`/proyek/${cost.projectId}`);
   return success("Biaya dihapus (stok bahan dikembalikan bila ada).");
+}
+
+// ── Arsip: proyek tuntas disembunyikan dari daftar & pilihan form, dan dikunci dari perubahan ──
+
+function revalidateArchive(id: string) {
+  revalidatePath("/proyek");
+  revalidatePath(`/proyek/${id}`);
+  revalidatePath("/pengaturan/arsip");
+}
+
+export async function archiveProject(id: string): Promise<FormState> {
+  await requireRole("OWNER", "ADMIN");
+  const [facts] = await loadProjectFacts({ id });
+  if (!facts) return failure("Proyek tidak ditemukan.");
+  if (facts.archivedAt) return failure("Proyek ini sudah diarsipkan.");
+  if (facts.hard.length) return failure(`Belum bisa diarsipkan: ${facts.hard.join("; ")}.`);
+  await db.project.update({ where: { id }, data: { archivedAt: new Date() } });
+  revalidateArchive(id);
+  return success(`${facts.code} diarsipkan.`);
+}
+
+export async function restoreProject(id: string): Promise<FormState> {
+  await requireRole("OWNER", "ADMIN");
+  const p = await db.project.findUnique({ where: { id }, select: { code: true, archivedAt: true } });
+  if (!p) return failure("Proyek tidak ditemukan.");
+  if (!p.archivedAt) return failure("Proyek ini tidak sedang diarsipkan.");
+  await db.project.update({ where: { id }, data: { archivedAt: null } });
+  revalidateArchive(id);
+  return success(`${p.code} dipulihkan ke daftar proyek aktif.`);
 }

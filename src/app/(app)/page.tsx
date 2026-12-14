@@ -5,6 +5,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MonthFilter, SelectFilter } from "@/components/filters";
 import { PageHeader } from "@/components/page-header";
+import { PurgedNotice } from "@/components/purged-notice";
 import { EmptyRow, Stat } from "@/components/stat";
 import { ProjectStatusBadge } from "@/components/status-badge";
 import {
@@ -82,6 +83,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
           </div>
         }
       />
+      {/* Tren menampilkan 6 bulan ke belakang, jadi peringatan mengacu ke bulan paling awal (month − 5). */}
+      <PurgedNotice year={year} month={month - 5} />
 
       {sp.akses === "ditolak" && (
         <Alert variant="destructive" className="mb-6">

@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MonthFilter } from "@/components/filters";
 import { PageHeader } from "@/components/page-header";
+import { PurgedNotice } from "@/components/purged-notice";
 import { EmptyRow } from "@/components/stat";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
@@ -41,6 +42,7 @@ export default async function DeliveriesPage({ searchParams }: PageProps<"/surat
           </div>
         }
       />
+      <PurgedNotice year={year} month={month} />
       <Card className="py-0">
         <Table>
           <TableHeader>

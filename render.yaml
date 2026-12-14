@@ -16,7 +16,8 @@ services:
         value: "22"
       - key: TZ
         value: Asia/Jakarta
-      # Connection string Session Pooler Supabase — diisi manual di dashboard, tidak pernah di repo.
+      # Connection string Session Pooler Supabase (port 5432) + ?connection_limit=5 — diisi manual di dashboard,
+      # tidak pernah di repo. Batas 5 koneksi: pooler paket gratis hanya menerima 15 koneksi per database.
       - key: DATABASE_URL
         sync: false
       # Dibuat acak oleh Render saat Blueprint pertama kali dibuat.

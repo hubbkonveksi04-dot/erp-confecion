@@ -35,8 +35,8 @@ model User {
 
 /// Satu baris saja (id = 1): profil perusahaan untuk kop Invoice/Surat Jalan dan aturan gaji.
 model Setting {
-  id                 Int      @id @default(1)
-  companyName        String   @default("Hubb Konveksi")
+  id                 Int       @id @default(1)
+  companyName        String    @default("Hubb Konveksi")
   address            String?
   district           String?
   phone              String?
@@ -48,14 +48,19 @@ model Setting {
   /// Logo sebagai data URI gambar (png/jpeg/webp), tanpa Storage.
   logo               String?
   invoiceTerms       String?
-  openingCashBalance Int      @default(0)
+  openingCashBalance Int       @default(0)
   /// Tanggal saldo awal kas berlaku (transaksi sebelum tanggal ini diabaikan di Arus Kas).
-  openingCashDate    DateTime @default(now()) @db.Date
+  openingCashDate    DateTime  @default(now()) @db.Date
   /// Hari pertama periode gaji mingguan: 0 = Minggu ... 6 = Sabtu.
-  payrollWeekStart   Int      @default(1)
+  payrollWeekStart   Int       @default(1)
   /// Hari pembayaran gaji: 0 = Minggu ... 6 = Sabtu.
-  payrollPayDay      Int      @default(6)
-  updatedAt          DateTime @updatedAt
+  payrollPayDay      Int       @default(6)
+  /// Data sampai tanggal ini sudah dihapus permanen (Pengaturan › Arsip Data).
+  purgedUntil        DateTime? @db.Date
+  /// Selisih kas (masuk − keluar) dari transaksi yang sudah dihapus permanen. Ikut dihitung di saldo kas;
+  /// sengaja terpisah dari openingCashBalance supaya tidak tertimpa saat form Pengaturan disimpan.
+  archivedCashNet    Int       @default(0)
+  updatedAt          DateTime  @updatedAt
 
   @@map("settings")
 }
@@ -85,21 +90,23 @@ model Counter {
 // ───────────────────────────── Master data ─────────────────────────────
 
 model Customer {
-  id         String     @id @default(cuid())
-  code       String     @unique
-  name       String
-  pic        String?
-  phone      String?
-  email      String?
-  address    String?
-  notes      String?
-  active     Boolean    @default(true)
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
-  projects   Project[]
-  deliveries Delivery[]
-  invoices   Invoice[]
-  payments   Payment[]
+  id              String     @id @default(cuid())
+  code            String     @unique
+  name            String
+  pic             String?
+  phone           String?
+  email           String?
+  address         String?
+  notes           String?
+  active          Boolean    @default(true)
+  /// Omzet proyek yang sudah dihapus permanen (agar total omzet & tier pelanggan tidak turun).
+  archivedRevenue Int        @default(0)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  projects        Project[]
+  deliveries      Delivery[]
+  invoices        Invoice[]
+  payments        Payment[]
 
   @@map("customers")
 }
@@ -234,6 +241,8 @@ model Project {
   /// Tarif jahit default per pcs untuk proyek ini.
   sewingRate      Int              @default(0)
   notes           String?
+  /// Terisi = proyek diarsipkan: tersembunyi dari daftar & pilihan form, dan tidak bisa diubah.
+  archivedAt      DateTime?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   items           ProjectItem[]
@@ -245,6 +254,7 @@ model Project {
 
   @@index([customerId])
   @@index([entryDate])
+  @@index([archivedAt])
   @@map("projects")
 }
 
@@ -441,44 +451,84 @@ model StockMove {
   qty            Float
   unitPrice      Int?
   notes          String?
-  purchaseItemId String?       @unique
+  /// Satu item pembelian bisa diterima beberapa kali (barang datang bertahap).
+  purchaseItemId String?
   purchaseItem   PurchaseItem? @relation(fields: [purchaseItemId], references: [id], onDelete: Cascade)
   projectCostId  String?       @unique
   projectCost    ProjectCost?  @relation(fields: [projectCostId], references: [id], onDelete: Cascade)
   returnId       String?       @unique
   return         Return?       @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  /// Baris "saldo data yang dihapus" buatan hapus permanen (Arsip Data), bukan transaksi asli:
+  /// tidak bisa dihapus manual, tidak masuk file arsip, dan digulirkan ke baris baru pada penghapusan berikutnya.
+  archiveCarry   Boolean       @default(false)
   createdAt      DateTime      @default(now())
 
   @@index([materialId, date])
+  @@index([purchaseItemId])
   @@map("stock_moves")
 }
 
 model Purchase {
-  id         String         @id @default(cuid())
-  code       String         @unique
-  date       DateTime       @db.Date
+  id         String            @id @default(cuid())
+  code       String            @unique
+  date       DateTime          @db.Date
   supplierId String
-  supplier   Supplier       @relation(fields: [supplierId], references: [id])
+  supplier   Supplier          @relation(fields: [supplierId], references: [id])
   notes      String?
-  createdAt  DateTime       @default(now())
+  createdAt  DateTime          @default(now())
   items      PurchaseItem[]
+  payments   SupplierPayment[]
 
   @@index([date])
   @@map("purchases")
 }
 
 model PurchaseItem {
-  id         String     @id @default(cuid())
+  id         String      @id @default(cuid())
   purchaseId String
-  purchase   Purchase   @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  purchase   Purchase    @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
   materialId String
-  material   Material   @relation(fields: [materialId], references: [id])
+  material   Material    @relation(fields: [materialId], references: [id])
   qty        Float
   unitPrice  Int
   total      Int
-  stockMove  StockMove?
+  /// Penerimaan barang (StockMove IN); kosong selama barang belum datang.
+  stockMoves StockMove[]
 
   @@map("purchase_items")
+}
+
+/// Pembayaran ke supplier untuk satu pembelian: DP, cicilan, atau pelunasan. Inilah yang mengurangi kas.
+model SupplierPayment {
+  id         String   @id @default(cuid())
+  purchaseId String
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  date       DateTime @db.Date
+  amount     Int
+  method     String?
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  @@index([date])
+  @@index([purchaseId])
+  @@map("supplier_payments")
+}
+
+/// Cocokkan saldo: selisih antara saldo kas sebenarnya dan saldo menurut aplikasi pada akhir `date`.
+/// amount bertanda: positif = kas lebih (masuk), negatif = kas kurang (keluar). Saldo awal di Pengaturan tidak diubah.
+model CashAdjustment {
+  id              String   @id @default(cuid())
+  date            DateTime @db.Date
+  amount          Int
+  /// Saldo menurut aplikasi pada akhir `date`, sebelum penyesuaian ini.
+  recordedBalance Int
+  /// Saldo sebenarnya (kas + rekening) yang dimasukkan pengguna.
+  actualBalance   Int
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  @@index([date])
+  @@map("cash_adjustments")
 }
 
 // ───────────────────────────── Pengiriman & penagihan ─────────────────────────────
@@ -676,4 +726,25 @@ model Budget {
 
   @@unique([year, month, category])
   @@map("budgets")
+}
+
+// ───────────────────────────── Arsip data lama ─────────────────────────────
+
+/// Riwayat unduh & hapus permanen data lama (Pengaturan › Arsip Data).
+/// File Excel-nya TIDAK disimpan di sini: hanya diunduh ke komputer Owner.
+model ArchiveLog {
+  id           String    @id @default(cuid())
+  /// Data sampai tanggal ini (selalu akhir bulan) yang diunduh / dihapus.
+  cutoff       DateTime  @db.Date
+  /// SHA-256 isi baris yang diunduh; dicocokkan lagi sesaat sebelum menghapus.
+  fingerprint  String
+  /// Jumlah baris per jenis data, ringkasan bulanan, dan saldo yang dibawa.
+  summary      Json
+  downloadedAt DateTime  @default(now())
+  downloadedBy String
+  purgedAt     DateTime?
+  purgedBy     String?
+
+  @@index([cutoff])
+  @@map("archive_logs")
 }

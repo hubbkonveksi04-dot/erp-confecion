@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { MonthFilter } from "@/components/filters";
 import { PageHeader } from "@/components/page-header";
+import { PurgedNotice } from "@/components/purged-notice";
 import { EmptyRow } from "@/components/stat";
 import { PAYMENT_STATUS_LABEL, invoiceInclude, invoiceTotals } from "@/lib/billing";
 import { db } from "@/lib/db";
@@ -42,6 +43,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
           </div>
         }
       />
+      <PurgedNotice year={year} month={month} />
       <Card className="py-0">
         <Table>
           <TableHeader>

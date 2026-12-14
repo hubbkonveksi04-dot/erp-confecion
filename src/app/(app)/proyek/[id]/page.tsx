@@ -12,6 +12,7 @@ import type { FieldDef } from "@/components/fields";
 import { InlineSelect } from "@/components/inline-select";
 import { PageHeader } from "@/components/page-header";
 import { EmptyRow, Stat } from "@/components/stat";
+import { loadProjectFacts } from "@/lib/archive";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { formatDate, formatDateLong, todayInput } from "@/lib/dates";
@@ -20,7 +21,15 @@ import { COST_LABEL, PROGRESS_LABEL, PROJECT_STATUS_LABEL, SERVICE_LABEL, toOpti
 import { lookupOptions, materialOptions } from "@/lib/options";
 import { getProject } from "@/lib/projects";
 import { savePayment } from "../../pembayaran/actions";
-import { deleteCost, deleteProject, saveCost, updateItemProgress, updateProjectStatus } from "../actions";
+import {
+  archiveProject,
+  deleteCost,
+  deleteProject,
+  restoreProject,
+  saveCost,
+  updateItemProgress,
+  updateProjectStatus,
+} from "../actions";
 
 const DP_FIELDS: FieldDef[] = [
   { name: "date", label: "Tanggal", type: "date", required: true },
@@ -43,6 +52,16 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
   if (!data) notFound();
   const { project: p, summary: s } = data;
   const canEdit = user.role !== "PRODUKSI";
+  // Proyek arsip hanya bisa dilihat; semua tombol ubah disembunyikan sampai dipulihkan.
+  const archived = Boolean(p.archivedAt);
+  const canChange = canEdit && !archived;
+  const canArchive = canChange && p.status !== "WAITING_LIST" && p.status !== "PRODUKSI";
+  const [facts] = canArchive ? await loadProjectFacts({ id }) : [];
+  const archiveConfirm =
+    `Arsipkan ${p.code}? Proyek disembunyikan dari daftar dan tidak bisa diubah sampai dipulihkan.` +
+    (facts?.soft.length ? `
+
+Perhatian: ${facts.soft.join("; ")}.` : "");
 
   const [costs, tariffChanges, units, materials] = await Promise.all([
     db.projectCost.findMany({ where: { projectId: id }, orderBy: { date: "asc" }, include: { material: true } }),
@@ -88,8 +107,14 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
               options={toOptions(PROJECT_STATUS_LABEL)}
               action={updateProjectStatus.bind(null, p.id)}
               className="h-9 w-40"
+              disabled={archived}
             />
-            {canEdit && (
+            {canEdit && archived && (
+              <ActionButton action={restoreProject.bind(null, p.id)} variant="outline" size="default">
+                Pulihkan
+              </ActionButton>
+            )}
+            {canChange && (
               <>
                 <EntityDialog
                   title={`Catat DP ${p.code.split("/")[0]}`}
@@ -103,6 +128,11 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
                 <Button variant="outline" asChild>
                   <Link href={`/proyek/${p.id}/ubah`}>Ubah</Link>
                 </Button>
+                {canArchive && (
+                  <ActionButton action={archiveProject.bind(null, p.id)} confirm={archiveConfirm} variant="outline" size="default">
+                    Arsipkan
+                  </ActionButton>
+                )}
                 <ActionButton
                   action={deleteProject.bind(null, p.id)}
                   confirm={`Hapus proyek ${p.code}? Tindakan ini tidak bisa dibatalkan.`}
@@ -117,6 +147,16 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
           </div>
         }
       />
+
+      {archived && (
+        <Alert className="mb-4">
+          <AlertDescription>
+            Proyek ini diarsipkan pada{" "}
+            {p.archivedAt!.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "long" })}. Datanya hanya bisa
+            dilihat{canEdit ? "; klik Pulihkan untuk mengubahnya lagi." : "."}
+          </AlertDescription>
+        </Alert>
+      )}
 
       {typeof disimpan === "string" && (
         <Alert className="mb-4">
@@ -190,6 +230,7 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
                     options={toOptions(PROGRESS_LABEL)}
                     action={updateItemProgress.bind(null, item.id)}
                     className="h-8 w-36"
+                    disabled={archived}
                   />
                 </TableCell>
               </TableRow>
@@ -207,14 +248,16 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
                 Upah jahit dihitung otomatis dari laporan kerja (sama dengan yang dibayar di gaji). Tambahkan biaya lain di sini.
               </CardDescription>
             </div>
-            <EntityDialog
-              title="Tambah biaya HPP"
-              trigger="Tambah biaya"
-              fields={costFields}
-              hidden={{ projectId: p.id }}
-              values={{ date: todayInput(), category: "OTHER", qty: "1" }}
-              action={saveCost}
-            />
+            {canChange && (
+              <EntityDialog
+                title="Tambah biaya HPP"
+                trigger="Tambah biaya"
+                fields={costFields}
+                hidden={{ projectId: p.id }}
+                values={{ date: todayInput(), category: "OTHER", qty: "1" }}
+                action={saveCost}
+              />
+            )}
           </CardHeader>
           <Table>
             <TableHeader>
@@ -254,9 +297,11 @@ export default async function ProjectDetailPage({ params, searchParams }: PagePr
                   <TableCell className="text-right tabular-nums">{formatRupiah(c.unitPrice)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatRupiah(c.total)}</TableCell>
                   <TableCell>
-                    <ActionButton action={deleteCost.bind(null, c.id)} confirm={`Hapus biaya "${c.description}"?`}>
-                      Hapus
-                    </ActionButton>
+                    {canChange && (
+                      <ActionButton action={deleteCost.bind(null, c.id)} confirm={`Hapus biaya "${c.description}"?`}>
+                        Hapus
+                      </ActionButton>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

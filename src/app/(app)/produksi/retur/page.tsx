@@ -7,6 +7,7 @@ import type { FieldDef } from "@/components/fields";
 import { InlineSelect } from "@/components/inline-select";
 import { MonthFilter } from "@/components/filters";
 import { PageHeader } from "@/components/page-header";
+import { PurgedNotice } from "@/components/purged-notice";
 import { EmptyRow } from "@/components/stat";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
@@ -34,10 +35,10 @@ export default async function ReturnsPage({ searchParams }: PageProps<"/produksi
     },
   });
 
-  // Item yang bisa diretur: yang sudah pernah dikirim.
+  // Item yang bisa diretur: yang sudah pernah dikirim (proyek arsip harus dipulihkan dulu).
   const [shippedItems, materials] = await Promise.all([
     db.projectItem.findMany({
-      where: { deliveryItems: { some: {} } },
+      where: { deliveryItems: { some: {} }, project: { archivedAt: null } },
       include: { project: { select: { code: true, customer: { select: { name: true } } } } },
       orderBy: { project: { entryDate: "desc" } },
     }),
@@ -81,6 +82,7 @@ export default async function ReturnsPage({ searchParams }: PageProps<"/produksi
           </div>
         }
       />
+      <PurgedNotice year={year} month={month} />
       <Card className="py-0">
         <Table>
           <TableHeader>

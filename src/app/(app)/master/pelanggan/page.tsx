@@ -56,7 +56,8 @@ export default async function CustomersPage() {
           <TableBody>
             {customers.length === 0 && <EmptyRow colSpan={7}>Belum ada pelanggan.</EmptyRow>}
             {customers.map((c) => {
-              const total = omzet.get(c.id) ?? 0;
+              // archivedRevenue: omzet proyek yang sudah dihapus permanen lewat Arsip Data.
+              const total = (omzet.get(c.id) ?? 0) + c.archivedRevenue;
               return (
                 <TableRow key={c.id} className={c.active ? undefined : "text-muted-foreground"}>
                   <TableCell className="font-mono text-xs">{c.code}</TableCell>

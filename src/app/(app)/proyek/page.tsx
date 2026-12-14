@@ -22,8 +22,11 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/proyek"
   const sp = await searchParams;
   const status = typeof sp.status === "string" ? sp.status : "";
   const customer = typeof sp.pelanggan === "string" ? sp.pelanggan : "";
+  const archived = sp.arsip === "1";
 
-  const where: Prisma.ProjectWhereInput = {};
+  // Filter arsip dipasang di sini, bukan di getProjects, karena getProjects juga dipakai dashboard
+  // (proyek arsip tetap dihitung di laporan bulan lamanya).
+  const where: Prisma.ProjectWhereInput = { archivedAt: archived ? { not: null } : null };
   if (status && status in PROJECT_STATUS_LABEL) where.status = status as keyof typeof PROJECT_STATUS_LABEL;
   if (customer) where.customerId = customer;
 
@@ -38,7 +41,11 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/proyek"
     <>
       <PageHeader
         title="List Proyek"
-        description="Omset, HPP, dan profit dihitung otomatis dari item, biaya, dan laporan kerja."
+        description={
+          archived
+            ? "Arsip: proyek tuntas yang disembunyikan dari daftar kerja. Buka proyeknya untuk memulihkan."
+            : "Omset, HPP, dan profit dihitung otomatis dari item, biaya, dan laporan kerja."
+        }
         actions={
           user.role !== "PRODUKSI" && (
             <Button asChild>
@@ -48,6 +55,14 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/proyek"
         }
       />
       <div className="mb-4 flex flex-wrap gap-2">
+        <SelectFilter
+          param="arsip"
+          value={archived ? "1" : ""}
+          options={[{ value: "1", label: "Arsip" }]}
+          emptyOption="Proyek aktif"
+          label="Tampilkan proyek aktif atau arsip"
+          className="w-36"
+        />
         <SelectFilter
           param="status"
           value={status}
@@ -85,7 +100,9 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/proyek"
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.length === 0 && <EmptyRow colSpan={canSeeMoney ? 11 : 8}>Belum ada proyek.</EmptyRow>}
+            {rows.length === 0 && (
+              <EmptyRow colSpan={canSeeMoney ? 11 : 8}>{archived ? "Belum ada proyek di arsip." : "Belum ada proyek."}</EmptyRow>
+            )}
             {rows.map(({ project: p, summary: s }) => (
               <TableRow key={p.id}>
                 <TableCell>

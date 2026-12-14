@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { archivedError, closedError } from "@/lib/archive";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { parseDate } from "@/lib/dates";
@@ -33,6 +34,8 @@ export async function saveCutting(_prev: FormState, formData: FormData): Promise
   if (!parsed.success) return invalid(parsed.error, values);
   const item = await db.projectItem.findUnique({ where: { id: parsed.data.projectItemId } });
   if (!item) return failure("Item tidak ditemukan.", values);
+  const locked = await archivedError({ itemIds: [item.id] });
+  if (locked) return failure(locked, values);
   await db.cutting.create({ data: { ...parsed.data, date: parseDate(parsed.data.date) } });
   revalidatePath("/produksi/cutting");
   revalidatePath(`/proyek/${item.projectId}`);
@@ -41,6 +44,10 @@ export async function saveCutting(_prev: FormState, formData: FormData): Promise
 
 export async function deleteCutting(id: string): Promise<FormState> {
   await requireUser();
+  const cutting = await db.cutting.findUnique({ where: { id }, select: { projectItemId: true } });
+  if (!cutting) return failure("Catatan cutting tidak ditemukan.");
+  const locked = await archivedError({ itemIds: [cutting.projectItemId] });
+  if (locked) return failure(locked);
   await db.cutting.delete({ where: { id } });
   revalidatePath("/produksi/cutting");
   return success("Catatan cutting dihapus.");
@@ -70,11 +77,15 @@ export async function saveWorkLog(_prev: FormState, formData: FormData): Promise
   if (!parsed.success) return invalid(parsed.error, values);
   const { id, date, ...data } = parsed.data;
 
+  const existing = id ? await db.workLog.findUnique({ where: { id } }) : null;
   if (id) {
-    const existing = await db.workLog.findUnique({ where: { id } });
     if (!existing) return failure("Laporan tidak ditemukan.");
     if (existing.payrollId) return failure("Laporan sudah masuk gaji yang dibayar, tidak bisa diubah.");
   }
+  const blocked =
+    (await closedError(parseDate(date), existing?.date)) ??
+    (await archivedError({ itemIds: [data.projectItemId, existing?.projectItemId] }));
+  if (blocked) return failure(blocked, values);
   const payload = { ...data, date: parseDate(date), total: data.qty * data.rate };
   if (id) await db.workLog.update({ where: { id }, data: payload });
   else await db.workLog.create({ data: payload });
@@ -117,6 +128,8 @@ export async function saveAttendance(_prev: FormState, formData: FormData): Prom
   const parsed = z.array(attendanceRow).safeParse(rows);
   if (!parsed.success) return failure(parsed.error.issues[0].message);
   const day = parseDate(date.data);
+  const closed = await closedError(day);
+  if (closed) return failure(closed);
 
   const locked = await db.attendance.findMany({ where: { date: day, payrollId: { not: null } }, select: { employeeId: true } });
   const lockedIds = new Set(locked.map((l) => l.employeeId));

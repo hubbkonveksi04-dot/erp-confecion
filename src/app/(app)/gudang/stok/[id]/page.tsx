@@ -82,7 +82,7 @@ export default async function StockCardPage({ params }: PageProps<"/gudang/stok/
                   <TableCell className="text-right tabular-nums">{q < 0 ? roundQty(-q) : ""}</TableCell>
                   <TableCell className="text-right font-medium tabular-nums">{b}</TableCell>
                   <TableCell>
-                    {mv.type === "ADJUST" && user.role !== "PRODUKSI" && (
+                    {mv.type === "ADJUST" && !mv.archiveCarry && user.role !== "PRODUKSI" && (
                       <ActionButton action={deleteAdjustment.bind(null, mv.id)} confirm="Hapus penyesuaian stok ini?">
                         Hapus
                       </ActionButton>

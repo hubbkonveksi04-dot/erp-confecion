@@ -74,6 +74,7 @@ export const NAV: NavSection[] = [
     items: [
       { label: "Info Perusahaan", href: "/pengaturan", phase: 0, roles: OWNER_ADMIN },
       { label: "Pengguna", href: "/pengaturan/pengguna", phase: 0, roles: ["OWNER"] },
+      { label: "Arsip Data", href: "/pengaturan/arsip", phase: 7, roles: ["OWNER"] },
     ],
   },
 ];

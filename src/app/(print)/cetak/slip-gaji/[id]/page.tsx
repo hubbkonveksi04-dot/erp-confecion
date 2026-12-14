@@ -97,7 +97,11 @@ export default async function PrintPayslipsPage({ params, searchParams }: PagePr
                   <tr key={w.id}>
                     <td>{formatDay(w.date)}</td>
                     <td>{w.workType}</td>
-                    <td>{w.projectItem ? [w.projectItem.name, w.projectItem.color, w.projectItem.size].filter(Boolean).join(" ") : "–"}</td>
+                    <td>
+                      {w.projectItem
+                        ? [w.projectItem.name, w.projectItem.color, w.projectItem.size].filter(Boolean).join(" ")
+                        : (w.notes ?? "–")}
+                    </td>
                     <td className="num">{w.qty}</td>
                     <td className="num">{formatRupiah(w.rate)}</td>
                     <td className="num">{formatRupiah(w.total)}</td>

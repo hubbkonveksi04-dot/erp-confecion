@@ -56,10 +56,10 @@ export async function availableDp(projectIds: string[], excludeInvoiceId?: strin
   return map;
 }
 
-/** Item proyek milik pelanggan beserta qty terkirim dan sudah ditagih. */
+/** Item proyek milik pelanggan (selain negosiasi & arsip) beserta qty terkirim dan sudah ditagih. */
 export async function customerItems(customerId: string) {
   const items = await db.projectItem.findMany({
-    where: { project: { customerId, status: { not: "NEGOSIASI" } } },
+    where: { project: { customerId, status: { not: "NEGOSIASI" }, archivedAt: null } },
     include: {
       project: { select: { id: true, code: true, entryDate: true } },
       deliveryItems: { select: { qty: true } },
