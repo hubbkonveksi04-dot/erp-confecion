@@ -9,6 +9,7 @@ import { CURRENT_PHASE, navForRole } from "@/lib/nav";
 import { ROLE_LABEL } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { logout } from "@/app/login/actions";
 
@@ -74,11 +75,14 @@ function UserBox({ user }: { user: CurrentUser }) {
         <div className="truncate text-sm font-medium">{user.name}</div>
         <div className="text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</div>
       </div>
-      <form action={logout}>
-        <Button type="submit" variant="ghost" size="icon" aria-label="Keluar" title="Keluar">
-          <LogOut className="size-4" />
-        </Button>
-      </form>
+      <div className="flex shrink-0 items-center">
+        <ThemeToggle />
+        <form action={logout}>
+          <Button type="submit" variant="ghost" size="icon" aria-label="Keluar" title="Keluar">
+            <LogOut className="size-4" />
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

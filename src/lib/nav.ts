@@ -13,6 +13,8 @@ export type NavSection = { label: string; items: NavItem[] };
 export const CURRENT_PHASE = 7;
 
 const OWNER_ADMIN: Role[] = ["OWNER", "ADMIN"];
+/** Keuangan (Arus Kas, OPEX, Anggaran), pengguna, dan arsip: hanya Owner. */
+const OWNER_ONLY: Role[] = ["OWNER"];
 
 export const NAV: NavSection[] = [
   { label: "Utama", items: [{ label: "Dashboard", href: "/", phase: 0 }] },
@@ -47,9 +49,9 @@ export const NAV: NavSection[] = [
   {
     label: "Keuangan",
     items: [
-      { label: "Arus Kas", href: "/keuangan/arus-kas", phase: 6, roles: OWNER_ADMIN },
-      { label: "Biaya Operasional", href: "/keuangan/opex", phase: 6, roles: OWNER_ADMIN },
-      { label: "Anggaran", href: "/keuangan/anggaran", phase: 6, roles: OWNER_ADMIN },
+      { label: "Arus Kas", href: "/keuangan/arus-kas", phase: 6, roles: OWNER_ONLY },
+      { label: "Biaya Operasional", href: "/keuangan/opex", phase: 6, roles: OWNER_ONLY },
+      { label: "Anggaran", href: "/keuangan/anggaran", phase: 6, roles: OWNER_ONLY },
     ],
   },
   {
@@ -73,8 +75,8 @@ export const NAV: NavSection[] = [
     label: "Pengaturan",
     items: [
       { label: "Info Perusahaan", href: "/pengaturan", phase: 0, roles: OWNER_ADMIN },
-      { label: "Pengguna", href: "/pengaturan/pengguna", phase: 0, roles: ["OWNER"] },
-      { label: "Arsip Data", href: "/pengaturan/arsip", phase: 7, roles: ["OWNER"] },
+      { label: "Pengguna", href: "/pengaturan/pengguna", phase: 0, roles: OWNER_ONLY },
+      { label: "Arsip Data", href: "/pengaturan/arsip", phase: 7, roles: OWNER_ONLY },
     ],
   },
 ];

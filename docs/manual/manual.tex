@@ -151,6 +151,10 @@ diberikan oleh Owner. Tidak perlu memasang apa pun.
 Sesi login berlaku 7 hari. Untuk keluar, klik ikon panah di pojok kiri bawah,
 di sebelah nama Anda.
 
+Ikon matahari/bulan di sebelahnya mengganti tampilan: \isian{Terang}, \isian{Gelap},
+atau \isian{Ikuti perangkat}. Pilihan ini disimpan di masing-masing perangkat.
+Halaman cetak (invoice, surat jalan, slip gaji) selalu terang.
+
 \begin{penting}
 Jangan bagikan password. Setiap pengguna punya akun sendiri. Kalau lupa password,
 minta Owner menggantinya di \menu{Pengaturan \ke Pengguna}.
@@ -164,9 +168,12 @@ Setiap akun punya satu peran. Peran menentukan menu yang tampil.
 \toprule
 Peran & Yang bisa dilakukan \\
 \midrule
-Owner & Semua menu, termasuk mengelola pengguna, membatalkan gaji yang
-        sudah dibayar, dan menghapus data lama di \menu{Arsip Data}. \\
-Admin & Semua menu kecuali \menu{Pengguna} dan \menu{Arsip Data}. Tidak bisa
+Owner & Semua menu, termasuk menu \menu{Keuangan}, angka keuangan di
+        \menu{Dashboard}, mengelola pengguna, membatalkan gaji yang sudah
+        dibayar, dan menghapus data lama di \menu{Arsip Data}. \\
+Admin & Semua menu kecuali \menu{Keuangan} (Arus Kas, Biaya Operasional,
+        Anggaran), \menu{Pengguna}, dan \menu{Arsip Data}. \menu{Dashboard}
+        tampil tanpa angka keuangan. Tidak bisa
         membatalkan gaji yang sudah dibayar. \\
 Produksi & \menu{Dashboard} (tanpa angka uang), \menu{List Proyek},
         \menu{Cutting}, \menu{Laporan Kerja Harian}, \menu{Absensi},
@@ -912,7 +919,8 @@ Setelah kirim & Buat invoice, terbitkan, kirim PDF ke pelanggan & Admin \\
 Saat uang masuk & Catat pembayaran di invoice & Admin \\
 Saat beli bahan & Catat pembelian bahan & Admin \\
 Setiap minggu & Buat gaji, cek, tandai dibayar, cetak slip & Admin / Owner \\
-Setiap bulan & Catat OPEX, stok opname, cek arus kas, anggaran, dashboard & Owner / Admin \\
+Setiap bulan & Stok opname & Admin \\
+Setiap bulan & Catat OPEX, cek arus kas, cocokkan saldo, anggaran, dashboard keuangan & Owner \\
 Setiap tahun & Arsipkan proyek tuntas; unduh lalu hapus data lama bila perlu (Bab~\ref{ch:arsip}) & Owner \\
 \bottomrule
 \end{tabularx}

@@ -57,7 +57,7 @@ npm run lint
 ```
 
 **2. Uji end-to-end di browser** — semua alur dari login, proyek, produksi, gudang, invoice, gaji,
-dashboard, arsip & hapus data lama, sampai pembelian bayar di muka dan cocokkan saldo kas (215 cek, ±3 menit). Butuh Docker (`npm run db:up`) dan Google Chrome.
+dashboard, arsip & hapus data lama, sampai pembelian bayar di muka dan cocokkan saldo kas, hak akses keuangan, dan mode gelap (224 cek, ±3 menit). Butuh Docker (`npm run db:up`) dan Google Chrome.
 
 ```bash
 npm run build          # wajib setiap kali kode berubah
@@ -104,7 +104,7 @@ src/lib/purge-xlsx.ts         file arsip Excel
 src/app/api/arsip/unduh/      unduh file arsip (khusus Owner)
 ```
 
-**Role:** Owner (semua, termasuk kelola pengguna dan arsip data) · Admin (semua kecuali pengguna dan arsip data) · Produksi (proyek, produksi, gudang, pengiriman).
+**Role:** Owner (semua, termasuk menu Keuangan, angka keuangan di Dashboard, kelola pengguna, dan arsip data) · Admin (semua kecuali menu Keuangan, angka keuangan di Dashboard, pengguna, dan arsip data) · Produksi (proyek, produksi, gudang, pengiriman).
 
 ## Arsip & hapus data lama
 

@@ -19,7 +19,7 @@ import { deleteCashAdjustment, reconcileCash } from "../actions";
 export const metadata: Metadata = { title: "Arus Kas" };
 
 export default async function CashFlowPage({ searchParams }: PageProps<"/keuangan/arus-kas">) {
-  await requireRole("OWNER", "ADMIN");
+  await requireRole("OWNER");
   const { month, year } = readMonthParams(await searchParams);
   const { start, end } = monthRange(year, month);
   const { balance: opening, openingDate } = await cashBalanceAt(start);
@@ -117,7 +117,7 @@ export default async function CashFlowPage({ searchParams }: PageProps<"/keuanga
                 <TableCell className="max-w-80 truncate" title={e.description}>
                   {e.description}
                 </TableCell>
-                <TableCell className="text-right tabular-nums text-emerald-700">{e.amountIn ? formatRupiah(e.amountIn) : ""}</TableCell>
+                <TableCell className="text-right tabular-nums text-emerald-700 dark:text-emerald-400">{e.amountIn ? formatRupiah(e.amountIn) : ""}</TableCell>
                 <TableCell className="text-right tabular-nums text-destructive">{e.amountOut ? formatRupiah(e.amountOut) : ""}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatRupiah(balance)}</TableCell>
               </TableRow>
@@ -158,7 +158,7 @@ export default async function CashFlowPage({ searchParams }: PageProps<"/keuanga
                     <TableCell className="whitespace-nowrap">{formatDate(a.date)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatRupiah(a.recordedBalance)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatRupiah(a.actualBalance)}</TableCell>
-                    <TableCell className={`text-right tabular-nums ${a.amount < 0 ? "text-destructive" : "text-emerald-700"}`}>
+                    <TableCell className={`text-right tabular-nums ${a.amount < 0 ? "text-destructive" : "text-emerald-700 dark:text-emerald-400"}`}>
                       {a.amount > 0 ? "+" : "−"}
                       {formatRupiah(Math.abs(a.amount))}
                     </TableCell>

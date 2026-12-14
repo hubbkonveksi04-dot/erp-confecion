@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Biaya Operasional" };
 const SOURCE_LABEL = { MANUAL: "", PAYROLL: "Gaji", RETUR: "Retur" } as const;
 
 export default async function ExpensesPage({ searchParams }: PageProps<"/keuangan/opex">) {
-  await requireRole("OWNER", "ADMIN");
+  await requireRole("OWNER");
   const sp = await searchParams;
   const { month, year } = readMonthParams(sp);
   const category = typeof sp.kategori === "string" ? sp.kategori : "";

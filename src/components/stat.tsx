@@ -19,7 +19,7 @@ export function Stat({
         <div
           className={cn(
             "mt-1 text-xl font-semibold tabular-nums",
-            tone === "positive" && "text-emerald-600",
+            tone === "positive" && "text-emerald-600 dark:text-emerald-400",
             tone === "negative" && "text-destructive",
           )}
         >

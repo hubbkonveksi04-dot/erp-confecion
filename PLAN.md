@@ -209,7 +209,7 @@ tariff_changes    project_id, project_item_id?, tarif_lama, tarif_baru, user_id,
 | **10. Pembelian bayar di muka** ✅ | Pembayaran ke supplier dicatat per tanggal (DP, cicilan, pelunasan), barang diterima bertahap, uang muka dan utang ke supplier terlihat | **Selesai 12 Des 2026** |
 | **11. Cocokkan saldo kas** ✅ | Masukkan saldo kas sebenarnya; selisihnya dengan saldo aplikasi dicatat sebagai penyesuaian di Arus Kas, tanpa mengubah saldo awal | **Selesai 12 Des 2026** |
 
-**Status 12 Des 2026: fase 0–7 dan 9–11 selesai** dan lolos uji otomatis di browser (215 skenario, dijalankan ulang dari database kosong). Aplikasi sudah ter-deploy di Render + Supabase. Tinggal Fase 8: import Excel lama, lalu uji coba paralel dengan Excel.
+**Status 12 Des 2026: fase 0–7 dan 9–11 selesai** dan lolos uji otomatis di browser (224 skenario, dijalankan ulang dari database kosong). Aplikasi sudah ter-deploy di Render + Supabase. Tinggal Fase 8: import Excel lama, lalu uji coba paralel dengan Excel.
 
 Catatan dari import Excel lama:
 - Tarif jahit di sheet HPP berbeda dengan tarif yang dibayar di Laporan Kerja. Import memakai keduanya apa adanya (tarif proyek dari sheet HPP, laporan kerja dari Laporan Kerja Harian). Setelah tarif yang benar disepakati, ubah tarif proyek dan centang "perbarui laporan kerja".

@@ -32,7 +32,7 @@ const expenseSchema = z.object({
 
 /** Biaya operasional / pencatatan pengeluaran harian (makan, sparepart, servis mesin, dll). */
 export async function saveExpense(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireRole("OWNER", "ADMIN");
+  await requireRole("OWNER");
   const values = formValues(formData);
   const parsed = expenseSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
@@ -50,7 +50,7 @@ export async function saveExpense(_prev: FormState, formData: FormData): Promise
 }
 
 export async function deleteExpense(id: string): Promise<FormState> {
-  await requireRole("OWNER", "ADMIN");
+  await requireRole("OWNER");
   const e = await db.expense.findUnique({ where: { id } });
   if (!e) return failure("Pengeluaran tidak ditemukan.");
   if (e.source !== "MANUAL") return failure("Pengeluaran otomatis (gaji/retur) dihapus dari modul asalnya.");
@@ -61,7 +61,7 @@ export async function deleteExpense(id: string): Promise<FormState> {
 
 /** Simpan anggaran satu tahun: { kategori: [12 nilai bulan] }. */
 export async function saveBudget(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireRole("OWNER", "ADMIN");
+  await requireRole("OWNER");
   const values = formValues(formData);
   const year = z.coerce.number().int().min(2000).max(2100).safeParse(values.year);
   if (!year.success) return failure("Tahun tidak valid.");
@@ -100,7 +100,7 @@ const reconcileSchema = z.object({
  * sebagai penyesuaian. Saldo awal di Pengaturan sengaja tidak diubah, supaya selisihnya tetap terlihat di riwayat.
  */
 export async function reconcileCash(_prev: FormState, formData: FormData): Promise<FormState> {
-  await requireRole("OWNER", "ADMIN");
+  await requireRole("OWNER");
   const values = formValues(formData);
   const parsed = reconcileSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error, values);
@@ -125,7 +125,7 @@ export async function reconcileCash(_prev: FormState, formData: FormData): Promi
 }
 
 export async function deleteCashAdjustment(id: string): Promise<FormState> {
-  await requireRole("OWNER", "ADMIN");
+  await requireRole("OWNER");
   const a = await db.cashAdjustment.findUnique({ where: { id } });
   if (!a) return failure("Penyesuaian tidak ditemukan.");
   const closed = await closedError(a.date);

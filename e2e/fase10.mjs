@@ -114,6 +114,51 @@ try {
   check("kas yang dibawa bertambah 7.000 karena penyesuaian", carryAfter - carryBefore === 7000, `${carryBefore} → ${carryAfter}`);
   await setOpeningCashDate("2026-09-01");
 
+  // ── Hak akses: keuangan hanya untuk Owner ──
+  const adminEmail = "admin-keuangan@uji.local";
+  await page.goto(`${base}/pengaturan/pengguna`);
+  await page.click("text=Tambah pengguna");
+  await page.fill("[role=dialog] #name", "Admin Keuangan Uji");
+  await page.fill("[role=dialog] #email", adminEmail);
+  await page.selectOption("[role=dialog] #role", "ADMIN");
+  await page.fill("[role=dialog] #password", "rahasia-uji-123");
+  await submitDialog(page, "Pengguna ditambahkan.");
+  await page.goto(`${base}/`);
+  check("owner melihat angka keuangan di Dashboard", (await main()).includes("Laba bersih"));
+
+  const admin = await loginAs(browser, base, adminEmail, "rahasia-uji-123");
+  const nav = await admin.textContent("aside");
+  check("admin: menu Keuangan tidak tampil, Invoice & Pembayaran tetap ada", !nav.includes("Arus Kas") && !nav.includes("Biaya Operasional") && !nav.includes("Anggaran") && nav.includes("Invoice") && nav.includes("Pembayaran"));
+  const denied = [];
+  for (const path of ["/keuangan/arus-kas", "/keuangan/opex", "/keuangan/anggaran"]) {
+    await admin.goto(`${base}${path}`);
+    if (admin.url().includes("akses=ditolak")) denied.push(path);
+  }
+  check("admin: halaman Arus Kas, Biaya Operasional, Anggaran ditolak", denied.length === 3, denied.join(", "));
+  await admin.goto(`${base}/?bulan=11&tahun=2026`);
+  const adminDash = await admin.textContent("main");
+  check(
+    "admin: Dashboard tanpa angka keuangan, bagian produksi tetap tampil",
+    !adminDash.includes("Laba bersih") && !adminDash.includes("Total omset") && !adminDash.includes("Uang masuk") && !adminDash.includes("Piutang"),
+  );
+  await admin.goto(`${base}/invoice`);
+  check("admin: Invoice tetap bisa dibuka", !admin.url().includes("akses=ditolak"));
+  check("admin: tidak ada error JavaScript", admin.errors.length === 0, admin.errors.join(" | "));
+
+  // ── Mode gelap ──
+  await page.goto(`${base}/`);
+  const htmlClass = () => page.evaluate(() => document.documentElement.className);
+  check("tampilan bawaan terang", !(await htmlClass()).includes("dark"));
+  await page.getByRole("button", { name: "Ganti tampilan" }).click();
+  await page.getByRole("menuitemradio", { name: "Gelap" }).click();
+  await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+  await page.reload();
+  check("mode gelap aktif dan tetap setelah halaman dimuat ulang", (await htmlClass()).includes("dark"));
+  await page.getByRole("button", { name: "Ganti tampilan" }).click();
+  await page.getByRole("menuitemradio", { name: "Terang" }).click();
+  await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
+  check("kembali ke mode terang", true);
+
   check("tidak ada error JavaScript", page.errors.length === 0, page.errors.join(" | "));
 } catch (e) {
   check("skenario selesai tanpa exception", false, e.message.split("\n")[0]);

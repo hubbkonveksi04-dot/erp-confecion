@@ -313,7 +313,7 @@ export function ProjectForm({
       </Card>
 
       {rateChanged && (
-        <Card className="border-amber-300 bg-amber-50/60 dark:bg-amber-950/20">
+        <Card className="border-amber-300 bg-amber-50/60 dark:border-amber-800 dark:bg-amber-950/20">
           <CardHeader>
             <CardTitle className="text-base">Tarif jahit berubah</CardTitle>
             <CardDescription>Perubahan akan dicatat di riwayat tarif proyek.</CardDescription>

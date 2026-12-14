@@ -37,7 +37,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const { month, year } = readMonthParams(sp);
   const customerId = typeof sp.pelanggan === "string" ? sp.pelanggan : "";
   const basis = sp.basis === "kas" ? "kas" : "accrual";
-  const canSeeMoney = user.role !== "PRODUKSI";
+  // Angka keuangan (omset, laba, kas, piutang) hanya untuk Owner.
+  const canSeeMoney = user.role === "OWNER";
   const prevMonth = month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
 
   const [customers, production, stock] = await Promise.all([customerOptions(), productionOverview(customerId || undefined), lowStock()]);

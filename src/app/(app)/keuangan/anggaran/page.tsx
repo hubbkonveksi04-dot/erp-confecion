@@ -16,7 +16,7 @@ import { BudgetGrid } from "./budget-grid";
 export const metadata: Metadata = { title: "Anggaran" };
 
 export default async function BudgetPage({ searchParams }: PageProps<"/keuangan/anggaran">) {
-  await requireRole("OWNER", "ADMIN");
+  await requireRole("OWNER");
   const { month, year } = readMonthParams(await searchParams);
   const [budgets, expenses] = await Promise.all([
     db.budget.findMany({ where: { year } }),
